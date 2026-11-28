@@ -247,6 +247,10 @@ internal static partial class Test262TemporalHelpers
             {
                 ObjectRuntime.CallMember(helpers, "assertInstantsEqual", [pluralValue!, singularValue!, description]);
             }
+            else if (IsCalendarType(singularValue, "PlainDateTime"))
+            {
+                ObjectRuntime.CallMember(helpers, "assertPlainDateTimesEqual", [pluralValue!, singularValue!, description]);
+            }
             else if (TypeUtilities.IsPrimitive(singularValue))
             {
                 Assert.strictEqual(pluralValue, singularValue, description);

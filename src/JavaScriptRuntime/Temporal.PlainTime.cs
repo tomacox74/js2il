@@ -180,6 +180,11 @@ public static partial class Temporal
             GetRejectOverflow(GetTemporalOptions(options));
             return new TemporalPlainTime(time.Nanoseconds);
         }
+        if (item is TemporalCalendarObject calendar && calendar.Kind is "PlainDateTime" or "ZonedDateTime")
+        {
+            GetRejectOverflow(GetTemporalOptions(options));
+            return new TemporalPlainTime(calendar.Time.Nanoseconds);
+        }
         if (!TypeUtilities.IsPrimitive(item))
         {
             var fields = ReadTimeFields(item!);

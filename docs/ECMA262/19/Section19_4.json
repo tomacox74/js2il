@@ -48,6 +48,8 @@
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/equals/ExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/add/ExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/subtract/ExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/until/TemporalNextConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/since/TemporalNextConformanceExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/dayOfWeek/ExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/dayOfYear/ExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/weekOfYear/TemporalCalendarConformanceExecutionTests.cs",
@@ -70,11 +72,12 @@
           "test/built-ins/Temporal/PlainDate/prototype/add/order-of-operations.js",
           "test/built-ins/Temporal/PlainDate/prototype/add/balance-smaller-units.js",
           "test/built-ins/Temporal/PlainDate/prototype/subtract/limits.js",
+          "test/built-ins/Temporal/PlainDate/prototype/until/round-cross-unit-boundary.js",
           "test/built-ins/Temporal/PlainDate/prototype/toString/calendarname-critical.js",
           "test/built-ins/Temporal/PlainDate/prototype/weekOfYear/basic.js",
           "test/built-ins/Temporal/PlainDateTime/prototype/yearOfWeek/basic.js"
         ],
-        "notes": "Supports ISO construction, from, compare, equals, branded Gregorian date/calendar accessors, add/subtract, toString and toJSON. On the development branch, PlainDate and PlainDateTime expose weekOfYear and yearOfWeek for the ISO calendar, including rollover at year boundaries. Conversion accepts ISO strings, property bags and calendar-bearing Temporal slots without reading overridden calendar accessors; constructor calendars accept identifiers only. Enforces date limits, positive month/day fields, string-only month codes, month-code consistency, constrain/reject overflow and observable validation/option order. Calendar arithmetic constrains or rejects the target month before adding weeks and exact whole days, including time-unit balancing towards zero, and always creates intrinsic PlainDate results. PlainDateTime, PlainMonthDay, PlainYearMonth and ZonedDateTime expose a limited ISO subset: constructors with their type-specific limits, field accessors, ISO toString/toJSON formatting and valueOf TypeErrors; ZonedDateTime is limited to UTC and minute-precision fixed offsets. Broader operations and cross-type interoperability, PlainDate differences, with/withCalendar, other calendars, named-zone rules and Intl-aware formatting remain unsupported or unverified. toLocaleString returns the base ISO representation, not localized output. These results do not imply full Temporal conformance."
+        "notes": "Supports ISO construction, from, compare, equals, Gregorian date/calendar accessors, add/subtract, toString and toJSON. On the development branch, PlainDate and PlainDateTime expose ISO weekOfYear and yearOfWeek, and PlainDate supports since and until with calendar-relative rounding. Conversion accepts ISO strings, property bags and supported calendar-bearing Temporal slots. Calendar arithmetic constrains or rejects the target month before adding weeks and exact whole days, including time-unit balancing toward zero. PlainDate with and withCalendar, calendar-relative Duration.total, and non-ISO calendars remain unsupported. ZonedDateTime is limited to UTC and minute-precision fixed offsets. toLocaleString returns the base ISO representation, not localized output."
       },
       {
         "clause": "19.4",
@@ -85,14 +88,20 @@
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/from/TemporalCalendarFollowupExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/compare/TemporalCalendarFollowupExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/equals/TemporalCalendarFollowupExecutionTests.cs",
-          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/dayOfYear/TemporalCalendarFollowupExecutionTests.cs"
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/dayOfYear/TemporalCalendarFollowupExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/add/TemporalNextConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/round/TemporalNextConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/withPlainTime/TemporalNextConformanceExecutionTests.cs"
         ],
         "test262Paths": [
           "test/built-ins/Temporal/PlainDateTime/from/order-of-operations.js",
           "test/built-ins/Temporal/PlainDateTime/from/argument-string-limits.js",
-          "test/built-ins/Temporal/PlainDateTime/prototype/dayOfYear/basic.js"
+          "test/built-ins/Temporal/PlainDateTime/prototype/dayOfYear/basic.js",
+          "test/built-ins/Temporal/PlainDateTime/prototype/add/ambiguous-date.js",
+          "test/built-ins/Temporal/PlainDateTime/prototype/round/balance.js",
+          "test/built-ins/Temporal/PlainDateTime/prototype/withPlainTime/time-undefined.js"
         ],
-        "notes": "On the development branch, from, compare and equals support ISO date-time strings, property bags and supported Temporal instances. ISO field accessors expose day and week positions, leap years and month lengths. Non-ISO calendars and date-time arithmetic remain unsupported; ZonedDateTime conversion is limited to supported time zones."
+        "notes": "On the development branch, from, compare and equals support ISO date-time strings, property bags and supported Temporal instances. ISO field accessors expose day and week positions, leap years and month lengths. add and subtract balance exact clock time across day boundaries, and round supports day and clock precision. toPlainDate and toPlainTime project the corresponding slots; withCalendar and withPlainTime create replacement values. Non-ISO calendars and PlainDateTime differences remain unsupported; ZonedDateTime conversion is limited to supported time zones."
       },
       {
         "clause": "19.4",

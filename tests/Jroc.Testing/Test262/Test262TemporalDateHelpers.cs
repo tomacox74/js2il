@@ -21,13 +21,16 @@ internal static partial class Test262TemporalHelpers
                     ["year", "month", "monthCode", "day", "hour", "minute", "second", "millisecond", "microsecond", "nanosecond"])),
             "assertPlainDateTime", 11));
         ObjectRuntime.SetItem(helpers, "assertPlainDatesEqual", CreateFunction(
-            (Action<object?, object?, object?>)AssertPlainDatesEqual, "assertPlainDatesEqual", 2));
+            (Action<object?, object?, object?>)((actual, expected, description) =>
+                AssertCalendarObjectsEqual(actual, expected, description, "PlainDate")), "assertPlainDatesEqual", 2));
+        ObjectRuntime.SetItem(helpers, "assertPlainDateTimesEqual", CreateFunction(
+            (Action<object?, object?, object?>)((actual, expected, description) =>
+                AssertCalendarObjectsEqual(actual, expected, description, "PlainDateTime")), "assertPlainDateTimesEqual", 2));
         ObjectRuntime.SetItem(helpers, "checkToTemporalCalendarFastPath", CreateFunction(
             (Action<object?>)CheckToTemporalCalendarFastPath, "checkToTemporalCalendarFastPath", 1));
+        ObjectRuntime.SetItem(helpers, "checkPlainDateTimeConversionFastPath", CreateFunction(
+            (Action<object?, object?>)CheckPlainDateTimeConversionFastPath, "checkPlainDateTimeConversionFastPath", 1));
     }
-
-    private static bool IsPlainDate(object? value)
-        => IsCalendarType(value, "PlainDate");
 
     private static bool IsCalendarType(object? value, string kind)
     {
@@ -86,14 +89,61 @@ internal static partial class Test262TemporalHelpers
         return null;
     }
 
-    private static void AssertPlainDatesEqual(object? actual, object? expected, object? description)
+    private static void AssertCalendarObjectsEqual(object? actual, object? expected, object? description, string kind)
     {
         var prefix = DescriptionPrefix(description);
-        Assert.strictEqual(IsPlainDate(expected), true, prefix + "expected value should be a Temporal.PlainDate");
-        Assert.strictEqual(IsPlainDate(actual), true, prefix + "instanceof");
+        Assert.strictEqual(IsCalendarType(expected, kind), true, prefix + "expected value should be a Temporal." + kind);
+        Assert.strictEqual(IsCalendarType(actual, kind), true, prefix + "instanceof");
         Assert.strictEqual(ObjectRuntime.CallMember(actual!, "equals", [expected!]), true, prefix + "equals method");
         Assert.strictEqual(ObjectRuntime.GetItem(actual!, "calendarId"), ObjectRuntime.GetItem(expected!, "calendarId"),
             prefix + "calendar same value:");
+    }
+
+    private static void CheckPlainDateTimeConversionFastPath(object? callback, object? description)
+    {
+        var temporal = ObjectRuntime.GetItem(GlobalThis.globalThis, "Temporal")!;
+        var constructor = ObjectRuntime.GetItem(temporal, "PlainDateTime")!;
+        var prototype = ObjectRuntime.GetItem(constructor, "prototype")!;
+        const string calendar = "iso8601";
+        var value = CallableOperations.Construct(constructor, [2000d, 5d, 2d, 12d, 34d, 56d, 987d, 654d, 321d, calendar])!;
+        var calls = new List<string>();
+        foreach (var name in new[] { "year", "month", "monthCode", "day", "hour", "minute", "second", "millisecond", "microsecond", "nanosecond" })
+        {
+            var inheritedGetter = ObjectRuntime.GetItem(Reflect.getOwnPropertyDescriptor(prototype, name)!, "get");
+            DefineObservedGetter(name, receiver =>
+            {
+                var field = CallableOperations.Call(inheritedGetter, receiver, System.Array.Empty<object>());
+                var wrapper = new JsObject();
+                ObjectRuntime.SetItem(wrapper, "toString", CreateFunction((Func<object?>)(() =>
+                {
+                    calls.Add("toString " + name);
+                    return ObjectRuntime.CallMember(field!, "toString", []);
+                }), "toString", 0));
+                ObjectRuntime.SetItem(wrapper, "valueOf", CreateFunction((Func<object?>)(() =>
+                {
+                    calls.Add("valueOf " + name);
+                    return field;
+                }), "valueOf", 0));
+                return wrapper;
+            });
+        }
+        DefineObservedGetter("calendar", _ => calendar);
+        Call(callback, value);
+        var message = description is null ? "checkPlainDateTimeConversionFastPath" : StringValue(description);
+        Assert.strictEqual(calls.Count, 0, message + ": property getters not called: " + string.Join(", ", calls));
+
+        void DefineObservedGetter(string name, Func<object?, object?> get)
+            => PropertyDescriptorStore.DefineOrUpdate(value, name, new JsPropertyDescriptor
+            {
+                Kind = JsPropertyDescriptorKind.Accessor,
+                Get = CreateFunction((BuiltinFunction0)(receiver =>
+                {
+                    calls.Add("get " + name);
+                    return get(receiver);
+                }), "get", 0),
+                Enumerable = false,
+                Configurable = false
+            });
     }
 
     private static void CheckToTemporalCalendarFastPath(object? callback)
