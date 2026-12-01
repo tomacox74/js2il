@@ -37,6 +37,11 @@ public static partial class Temporal
 
     private static TemporalCalendarObject AddRelativeDuration(TemporalCalendarObject relative, TemporalDuration duration)
     {
+        if (duration.Sign == 0)
+        {
+            return relative;
+        }
+        ValidateDurationRelativeDateTime(relative);
         var (days, time) = AddFixedCivilDateTime(relative, duration, 1, reject: false);
         var intrinsics = RuntimeIntrinsics.Current;
         if (relative.Kind == "ZonedDateTime")
@@ -52,6 +57,15 @@ public static partial class Temporal
         return CreatePlainDateTime((long)days, time, intrinsics);
     }
 
+    private static void ValidateDurationRelativeDateTime(TemporalCalendarObject relative)
+    {
+        if (relative.Kind != "ZonedDateTime" && !ISODateTimeWithinLimits(
+            ISODaysFromEpoch(new ISODate(relative.Year, relative.Month, relative.Day)), relative.Time.Nanoseconds))
+        {
+            throw new RangeError("Temporal relative date midnight is outside the date-time range");
+        }
+    }
+
     private static BigInteger RelativeEpoch(TemporalCalendarObject value)
         => new BigInteger(ISODaysFromEpoch(new ISODate(value.Year, value.Month, value.Day))) * NanosecondsPerDay
             + value.Time.Nanoseconds;
@@ -63,6 +77,11 @@ public static partial class Temporal
         var delta = RelativeEpoch(target) - start;
         if (unit >= DateTimeDayUnit)
         {
+            if (unit == DateTimeDayUnit && relative.Kind == "ZonedDateTime")
+            {
+                var anchor = relative.EpochNanoseconds + delta / NanosecondsPerDay * NanosecondsPerDay;
+                ValidateZonedTimeRoundingDay(anchor, delta.Sign < 0 ? -1 : 1);
+            }
             return DivideDuration(delta, unit == DateTimeDayUnit ? NanosecondsPerDay
                 : TimeUnitLength((TimeUnit)(unit - DateTimeClockStart)));
         }
@@ -119,12 +138,21 @@ public static partial class Temporal
         if (relative is not null && (relative.Kind == "ZonedDateTime" || largest < DateTimeDayUnit
             || HasCalendarDuration(duration)))
         {
+            if (relative.Kind == "ZonedDateTime" && duration.Sign == 0 && largest <= DateTimeDayUnit
+                && smallest > DateTimeDayUnit && (smallest != DateTimeNanosecondUnit || increment != 1))
+            {
+                ValidateZonedTimeRoundingDay(relative.EpochNanoseconds, 1);
+            }
             return DifferenceFixedCivilDateTimes(relative, AddRelativeDuration(relative, duration),
                 largest, smallest, increment, mode, since: false);
         }
         if (largest < DateTimeDayUnit || HasCalendarDuration(duration))
         {
             throw new RangeError("Rounding calendar units requires a relative date");
+        }
+        if (relative is not null && duration.Sign != 0)
+        {
+            ValidateDurationRelativeDateTime(relative);
         }
         long Length(int unit) => unit == DateTimeDayUnit ? NanosecondsPerDay
             : TimeUnitLength((TimeUnit)(unit - DateTimeClockStart));

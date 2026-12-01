@@ -33,6 +33,8 @@ internal static partial class Test262TemporalHelpers
             (Action<object?, object?, object?>)AssertPlainTimesEqual, "assertPlainTimesEqual", 2));
         ObjectRuntime.SetItem(helpers, "assertInstantsEqual", CreateFunction(
             (Action<object?, object?, object?>)AssertInstantsEqual, "assertInstantsEqual", 2));
+        ObjectRuntime.SetItem(helpers, "checkToTemporalInstantFastPath", CreateFunction(
+            (Action<object?>)CheckToTemporalInstantFastPath, "checkToTemporalInstantFastPath", 1));
         ObjectRuntime.SetItem(helpers, "assertZonedDateTimesEqual", CreateFunction(
             (Action<object?, object?, object?>)AssertZonedDateTimesEqual, "assertZonedDateTimesEqual", 2));
         ObjectRuntime.SetItem(helpers, "assertUnreachable", CreateFunction(
@@ -41,7 +43,9 @@ internal static partial class Test262TemporalHelpers
                 : "This code should not be executed")), "assertUnreachable", 1));
         RegisterPlainDateHelpers(helpers);
         ObjectRuntime.SetItem(helpers, "assertDuration", CreateFunction(
-            (BuiltinFunctionVariadic)AssertDuration, "assertDuration", 11));
+            (BuiltinFunctionVariadic)((object? _, in JsCallArguments args) => AssertDuration(args, 10)), "assertDuration", 11));
+        ObjectRuntime.SetItem(helpers, "assertDateDuration", CreateFunction(
+            (BuiltinFunctionVariadic)((object? _, in JsCallArguments args) => AssertDuration(args, 4)), "assertDateDuration", 5));
         ObjectRuntime.SetItem(helpers, "assertDurationsEqual", CreateFunction(
             (Action<object?, object?, object?>)((actual, expected, description) =>
                 AssertDurationsEqual(helpers, actual, expected, description)), "assertDurationsEqual", 2));
@@ -110,16 +114,41 @@ internal static partial class Test262TemporalHelpers
             prefix + "calendar same value");
     }
 
-    private static object? AssertDuration(object? _, in JsCallArguments arguments)
+    private static void CheckToTemporalInstantFastPath(object? callback)
+    {
+        var temporal = ObjectRuntime.GetItem(GlobalThis.globalThis, "Temporal")!;
+        var constructor = ObjectRuntime.GetItem(temporal, "ZonedDateTime")!;
+        var prototype = ObjectRuntime.GetItem(constructor, "prototype")!;
+        var datetime = CallableOperations.Construct(constructor, [new BigInteger(1_000_000_000_987_654_321L), "UTC"])!;
+        var calls = new List<string>();
+        PropertyDescriptorStore.DefineOrUpdate(datetime, "toString", new JsPropertyDescriptor
+        {
+            Kind = JsPropertyDescriptorKind.Accessor,
+            Get = CreateFunction((BuiltinFunction0)(_ =>
+            {
+                calls.Add("get toString");
+                return CreateFunction((BuiltinFunction1)((receiver, options) =>
+                {
+                    calls.Add("call toString");
+                    return CallableOperations.Call(ObjectRuntime.GetItem(prototype, "toString"), receiver, [options]);
+                }), "", 1);
+            }), "get", 0)
+        });
+        Call(callback, datetime);
+        Assert.strictEqual(calls.Count, 0, "toString not called: " + string.Join(", ", calls));
+    }
+
+    private static object? AssertDuration(in JsCallArguments arguments, int explicitFields)
     {
         var duration = arguments.GetArgument(0);
-        var prefix = DescriptionPrefix(arguments.GetArgument(11));
+        var prefix = DescriptionPrefix(arguments.GetArgument(explicitFields + 1));
         Assert.strictEqual(IsDuration(duration), true, prefix + "instanceof");
         string[] fields = ["years", "months", "weeks", "days", "hours", "minutes",
             "seconds", "milliseconds", "microseconds", "nanoseconds"];
         for (var i = 0; i < fields.Length; i++)
         {
-            Assert.strictEqual(ObjectRuntime.GetItem(duration!, fields[i]), arguments.GetArgument(i + 1),
+            var expected = i < explicitFields ? arguments.GetArgument(i + 1) : 0d;
+            Assert.strictEqual(ObjectRuntime.GetItem(duration!, fields[i]), expected,
                 prefix + fields[i] + (i == 9 ? " result" : " result:"));
         }
         return null;
@@ -271,6 +300,10 @@ internal static partial class Test262TemporalHelpers
             else if (IsCalendarType(singularValue, "PlainDateTime"))
             {
                 ObjectRuntime.CallMember(helpers, "assertPlainDateTimesEqual", [pluralValue!, singularValue!, description]);
+            }
+            else if (IsCalendarType(singularValue, "ZonedDateTime"))
+            {
+                ObjectRuntime.CallMember(helpers, "assertZonedDateTimesEqual", [pluralValue!, singularValue!, description]);
             }
             else if (TypeUtilities.IsPrimitive(singularValue))
             {

@@ -393,6 +393,10 @@ public static partial class Temporal
                 throw new RangeError("Temporal day rounding increment must be 1");
             }
             nanoseconds = NanosecondsPerDay;
+            if (value.Kind == "ZonedDateTime")
+            {
+                _ = GetFixedZonedDayBounds(value);
+            }
         }
         else
         {
@@ -426,10 +430,11 @@ public static partial class Temporal
             ? GetTemporalStringOption(options, "offset", ["auto", "never"], "auto")
             : null;
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
-        var unit = GetTimeUnit(GetTemporalUnitOption(options, "smallestUnit"), false);
+        var unitName = GetTemporalUnitOption(options, "smallestUnit");
         var timeZoneName = value.Kind == "ZonedDateTime"
             ? GetTemporalStringOption(options, "timeZoneName", ["auto", "never", "critical"], "auto")
             : null;
+        var unit = GetTimeUnit(unitName, false);
         if (unit == TimeUnit.Hour)
         {
             throw new RangeError("Temporal." + value.Kind + ".toString does not support hour precision");
@@ -550,7 +555,7 @@ public static partial class Temporal
             if (kind == "ZonedDateTime")
             {
                 epochNanoseconds = BigInt.ToBigInt(arguments.GetArgument(0));
-                _ = new TemporalInstant(epochNanoseconds);
+                TemporalInstant.ValidateNanoseconds(epochNanoseconds);
                 if (arguments.GetArgument(1) is not string zone)
                 {
                     throw new TypeError("Temporal.ZonedDateTime requires a time-zone string");

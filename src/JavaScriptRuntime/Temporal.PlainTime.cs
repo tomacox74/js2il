@@ -206,12 +206,11 @@ public static partial class Temporal
     private static TemporalPlainTime WithTime(object? receiver, object? item, object? options)
     {
         var time = RequirePlainTime(receiver);
-        if (TypeUtilities.IsPrimitive(item) || item is TemporalPlainTime
-            || ObjectRuntime.GetItem(item!, "calendar") is not null
-            || ObjectRuntime.GetItem(item!, "timeZone") is not null)
+        if (TypeUtilities.IsPrimitive(item))
         {
             throw new TypeError("Temporal.PlainTime.with requires a partial time object");
         }
+        RejectCalendarAndTimeZone(item!);
         var fields = ReadTimeFields(item!, time);
         var reject = GetRejectOverflow(GetTemporalOptions(options));
         return new TemporalPlainTime(RegulateTime(fields, reject));

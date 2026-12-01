@@ -21,6 +21,10 @@ public static partial class Temporal
         {
             return instant;
         }
+        if (value is TemporalCalendarObject { Kind: "ZonedDateTime" } zoned)
+        {
+            return new TemporalInstant(zoned.EpochNanoseconds);
+        }
         if (!TypeUtilities.IsPrimitive(value)
             && !TypeUtilities.TryCoerceObjectToPrimitive(value!, "string", out value))
         {
