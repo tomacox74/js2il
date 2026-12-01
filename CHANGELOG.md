@@ -6,6 +6,9 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: add 72 passing Object, Proxy, and Symbol cases and 11 explicit
+  `eval` skips. Fix Object subclass construction and Symbol constructor
+  behavior, and use same-agent realms in the native Test262 harness.
 - test262: add 500 pinned cases: 143 passing cases and 357 explicit skips
   for unsupported `eval`. Honor Map entry getters and preserve the original
   exception when closing an iterator, correct Map prototype metadata, and wire

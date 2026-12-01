@@ -11,9 +11,9 @@ Coverage for the current development branch. Counts and percentages are per stan
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
 | Annex B | 60 | 0 | 1,026 | 1,086 | **5.52%** |
-| Built-in objects and APIs | 23,215 | 47 | 250 | 23,512 | **98.74%** |
+| Built-in objects and APIs | 23,286 | 58 | 168 | 23,512 | **99.04%** |
 | Language syntax and semantics | 22,576 | 973 | 94 | 23,643 | **95.49%** |
-| **Total** | 45,851 | 1,020 | 1,370 | 48,241 | **95.05%** |
+| **Total** | 45,922 | 1,031 | 1,288 | 48,241 | **95.19%** |
 
 ## Language Areas
 
@@ -167,8 +167,8 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `ArrayIteratorPrototype` | 27 | 0 | 0 | 27 | **100.00%** |
 | `AsyncDisposableStack` | 104 | 0 | 0 | 104 | **100.00%** |
 | `AsyncFromSyncIteratorPrototype` | 38 | 0 | 0 | 38 | **100.00%** |
-| `AsyncFunction` | 17 | 0 | 1 | 18 | **94.44%** |
-| `AsyncGeneratorFunction` | 21 | 0 | 2 | 23 | **91.30%** |
+| `AsyncFunction` | 17 | 1 | 0 | 18 | **94.44%** |
+| `AsyncGeneratorFunction` | 21 | 2 | 0 | 23 | **91.30%** |
 | `AsyncGeneratorPrototype` | 48 | 0 | 0 | 48 | **100.00%** |
 | `AsyncIteratorPrototype` | 13 | 0 | 0 | 13 | **100.00%** |
 | `Atomics` | 375 | 0 | 7 | 382 | **98.17%** |
@@ -184,8 +184,8 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `Error` | 57 | 0 | 1 | 58 | **98.28%** |
 | `eval` | 0 | 10 | 0 | 10 | **0.00%** |
 | `FinalizationRegistry` | 47 | 0 | 0 | 47 | **100.00%** |
-| `Function` | 487 | 7 | 15 | 509 | **95.68%** |
-| `GeneratorFunction` | 22 | 0 | 1 | 23 | **95.65%** |
+| `Function` | 487 | 10 | 12 | 509 | **95.68%** |
+| `GeneratorFunction` | 21 | 2 | 0 | 23 | **91.30%** |
 | `GeneratorPrototype` | 61 | 0 | 0 | 61 | **100.00%** |
 | `global` | 19 | 10 | 0 | 29 | **65.52%** |
 | `Infinity` | 6 | 0 | 0 | 6 | **100.00%** |
@@ -199,11 +199,11 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `NaN` | 6 | 0 | 0 | 6 | **100.00%** |
 | `NativeErrors` | 94 | 0 | 0 | 94 | **100.00%** |
 | `Number` | 338 | 0 | 0 | 338 | **100.00%** |
-| `Object` | 3,400 | 1 | 10 | 3,411 | **99.68%** |
+| `Object` | 3,410 | 1 | 0 | 3,411 | **99.97%** |
 | `parseFloat` | 54 | 0 | 0 | 54 | **100.00%** |
 | `parseInt` | 55 | 0 | 0 | 55 | **100.00%** |
 | `Promise` | 651 | 0 | 26 | 677 | **96.16%** |
-| `Proxy` | 267 | 0 | 44 | 311 | **85.85%** |
+| `Proxy` | 307 | 3 | 1 | 311 | **98.71%** |
 | `Reflect` | 152 | 0 | 1 | 153 | **99.35%** |
 | `RegExp` | 1,872 | 7 | 0 | 1,879 | **99.63%** |
 | `RegExpStringIteratorPrototype` | 17 | 0 | 0 | 17 | **100.00%** |
@@ -214,7 +214,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `String` | 1,211 | 12 | 0 | 1,223 | **99.02%** |
 | `StringIteratorPrototype` | 7 | 0 | 0 | 7 | **100.00%** |
 | `SuppressedError` | 20 | 0 | 2 | 22 | **90.91%** |
-| `Symbol` | 76 | 0 | 22 | 98 | **77.55%** |
+| `Symbol` | 98 | 0 | 0 | 98 | **100.00%** |
 | `Temporal` | 4,570 | 0 | 14 | 4,584 | **99.69%** |
 | `ThrowTypeError` | 0 | 0 | 14 | 14 | **0.00%** |
 | `TypedArray` | 1,438 | 0 | 0 | 1,438 | **100.00%** |

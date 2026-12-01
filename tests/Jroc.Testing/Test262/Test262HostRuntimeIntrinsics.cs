@@ -268,8 +268,11 @@ public static class Test262HostRuntimeIntrinsics
 
     private static object CreateRealm()
     {
-        var services = RuntimeServices.BuildServiceProvider();
-        var context = RuntimeExecutionContext.GetOrCreate(services);
+        var caller = RuntimeExecutionContext.Current
+            ?? throw new InvalidOperationException("$262.createRealm requires an active test262 realm.");
+        var realm = caller.Agent.CreateRealm();
+        RuntimeServices.ConfigureServiceProvider(realm.Services);
+        var context = RuntimeExecutionContext.GetOrCreate(realm.Services);
         using var scope = context.EnterAsRoot();
 
         var result = new JsObject();

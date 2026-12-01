@@ -23,6 +23,7 @@ public sealed class Symbol
         // reports 1 (one JS-visible parameter), so it must be overridden explicitly here to
         // preserve the pre-migration length value that the legacy array-based ABI computed.
         JavaScriptRuntime.Function.DefineMetadataProperty(constructorValue, "length", 0d);
+        JavaScriptRuntime.Function.DefineMetadataProperty(constructorValue, "name", "Symbol");
         PropertyDescriptorStore.DefineOrUpdate(constructorValue, "prototype", new JsPropertyDescriptor
         {
             Kind = JsPropertyDescriptorKind.Data,
