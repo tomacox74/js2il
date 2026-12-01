@@ -10,10 +10,10 @@ Coverage for the current development branch. Counts and percentages are per stan
 
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
-| Annex B | 420 | 471 | 195 | 1,086 | **38.67%** |
+| Annex B | 444 | 471 | 171 | 1,086 | **40.88%** |
 | Built-in objects and APIs | 23,362 | 64 | 86 | 23,512 | **99.36%** |
 | Language syntax and semantics | 22,631 | 998 | 14 | 23,643 | **95.72%** |
-| **Total** | 46,413 | 1,533 | 295 | 48,241 | **96.21%** |
+| **Total** | 46,437 | 1,533 | 271 | 48,241 | **96.26%** |
 
 ## Language Areas
 
@@ -234,7 +234,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `built-ins/escape` | 16 | 0 | 0 | 16 | **100.00%** |
 | `built-ins/Function` | 6 | 0 | 0 | 6 | **100.00%** |
 | `built-ins/Object` | 1 | 0 | 0 | 1 | **100.00%** |
-| `built-ins/RegExp` | 5 | 2 | 55 | 62 | **8.06%** |
+| `built-ins/RegExp` | 29 | 2 | 31 | 62 | **46.77%** |
 | `built-ins/String` | 111 | 0 | 0 | 111 | **100.00%** |
 | `built-ins/TypedArrayConstructors` | 1 | 0 | 0 | 1 | **100.00%** |
 | `built-ins/unescape` | 19 | 0 | 0 | 19 | **100.00%** |

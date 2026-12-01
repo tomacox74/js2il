@@ -4,7 +4,7 @@
 
 [Back to Section22](Section22.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-12-01T22:35:03Z
+> Last generated (UTC): 2026-12-01T23:58:38Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -172,6 +172,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
+| Annex B RegExp.prototype.compile | Supported | `tests/Jroc.Test262.Tests/annexB/built-ins/RegExp/prototype/compile/RemainingConformanceExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/annexB/built-ins/RegExp/prototype/Symbol.split/RemainingConformanceExecutionTests.cs` |  | Reinitializes a same-realm RegExp in place using coerced strings or another RegExp's internal source and flags. Rejects subclass instances, checks syntax before replacing the matcher, and resets lastIndex after updating the matcher. |
 | RegExp prototype getter function names | Supported | [`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/dotAll/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/flags/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/global/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/hasIndices/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/ignoreCase/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/multiline/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/source/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/sticky/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/unicode/JavaScript/name.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/unicodeSets/JavaScript/name.js) | `test/built-ins/RegExp/prototype/dotAll/name.js`<br>`test/built-ins/RegExp/prototype/flags/name.js`<br>`test/built-ins/RegExp/prototype/global/name.js`<br>`test/built-ins/RegExp/prototype/hasIndices/name.js`<br>`test/built-ins/RegExp/prototype/ignoreCase/name.js`<br>`test/built-ins/RegExp/prototype/multiline/name.js`<br>`test/built-ins/RegExp/prototype/source/name.js`<br>`test/built-ins/RegExp/prototype/sticky/name.js`<br>`test/built-ins/RegExp/prototype/unicode/name.js`<br>`test/built-ins/RegExp/prototype/unicodeSets/name.js` | Each intrinsic RegExp prototype getter is initialized as a zero-argument built-in function named get followed by its property name, with the required configurable, non-writable, non-enumerable name descriptor. The unicodeSets getter reflects the distinct stored v flag; supported v-flag patterns are described separately. |
 
 ### 22.2.6.1 ([tc39.es](https://tc39.es/ecma262/#sec-regexp.prototype.constructor))

@@ -65,20 +65,22 @@ namespace JavaScriptRuntime
                 static () => new JsObject(),
                 static prototype => InitializeRegExpStringIteratorPrototype(prototype));
         private static WellKnownSymbolFastPathFlags _prototypeWellKnownSymbolFastPathFlags = WellKnownSymbolFastPathFlags.All;
-        private readonly Regex _regex;
-        private readonly bool _global;
-        private readonly bool _sticky;
-        private readonly bool _dotAll;
-        private readonly bool _unicode;
-        private readonly bool _unicodeSets;
+        private readonly RuntimeIntrinsics _creatingRealm = RuntimeIntrinsics.Current;
+        private bool _legacyFeaturesEnabled = true;
+        private Regex _regex = null!;
+        private bool _global;
+        private bool _sticky;
+        private bool _dotAll;
+        private bool _unicode;
+        private bool _unicodeSets;
         private bool FullUnicode => _unicode || _unicodeSets;
-        private readonly bool _hasIndices;
-        private readonly string _source;
-        private readonly string? _simpleLiteralPattern;
-        private readonly (string Name, int Number)[] _namedGroups;
-        private readonly int[] _captureResetAncestors;
-        private readonly CaptureBoundaryKind[] _captureBoundaryKinds;
-        private readonly int _captureCount;
+        private bool _hasIndices;
+        private string _source = null!;
+        private string? _simpleLiteralPattern;
+        private (string Name, int Number)[] _namedGroups = null!;
+        private int[] _captureResetAncestors = null!;
+        private CaptureBoundaryKind[] _captureBoundaryKinds = null!;
+        private int _captureCount;
         private WellKnownSymbolFastPathFlags _wellKnownSymbolFastPathFlags;
 
         private enum CaptureBoundaryKind
@@ -119,26 +121,9 @@ namespace JavaScriptRuntime
                 source = ObjectRuntime.GetItem(pattern!, "source");
                 flags ??= ObjectRuntime.GetItem(pattern!, "flags");
             }
-            _source = source is null ? string.Empty : DotNet2JSConversions.ToStringRejectingSymbols(source);
+            var sourceText = source is null ? string.Empty : DotNet2JSConversions.ToStringRejectingSymbols(source);
             var parsedFlags = ParseFlags(flags is null ? string.Empty : DotNet2JSConversions.ToStringRejectingSymbols(flags));
-
-            _global = parsedFlags.Global;
-            _sticky = parsedFlags.Sticky;
-            _dotAll = parsedFlags.DotAll;
-            _unicode = parsedFlags.Unicode;
-            _unicodeSets = parsedFlags.UnicodeSets;
-            _hasIndices = parsedFlags.HasIndices;
-            _simpleLiteralPattern = null;
-
-            var entry = GetOrCreateCompiledPattern(_source, FullUnicode, _dotAll, parsedFlags.ToRegexOptions(), _unicodeSets);
-            var compiled = entry.Value;
-            _regex = entry.GetRegexForConstruction();
-            _namedGroups = compiled.NamedGroups!;
-            _captureResetAncestors = compiled.CaptureResetAncestors!;
-            _captureBoundaryKinds = compiled.CaptureBoundaryKinds!;
-            _captureCount = compiled.CaptureCount;
-            _simpleLiteralPattern = IsSimpleLiteralPattern(compiled, parsedFlags) ? _source : null;
-
+            InitializePattern(sourceText, parsedFlags, GetPattern(sourceText, parsedFlags));
             lastIndex = 0;
             _wellKnownSymbolFastPathFlags = WellKnownSymbolFastPathFlags.All;
             InitializeIntrinsicSurface();
@@ -146,17 +131,27 @@ namespace JavaScriptRuntime
 
         private RegExp(LiteralTemplate template)
         {
-            var flags = template.Flags!;
-            var entry = template.Compiled!;
+            InitializePattern(template.Source, template.Flags!, template.Compiled!);
+            lastIndex = 0;
+            _wellKnownSymbolFastPathFlags = WellKnownSymbolFastPathFlags.All;
+            InitializeIntrinsicSurface();
+        }
+
+        private static CompiledPatternCacheEntry GetPattern(string source, ParsedFlags flags)
+            => GetOrCreateCompiledPattern(source, flags.FullUnicode, flags.DotAll, flags.ToRegexOptions(), flags.UnicodeSets);
+
+        private void InitializePattern(string source, ParsedFlags flags, CompiledPatternCacheEntry entry)
+        {
             var compiled = entry.Value;
-            _source = template.Source;
+            var regex = entry.GetRegexForConstruction();
+            _source = source;
             _global = flags.Global;
             _sticky = flags.Sticky;
             _dotAll = flags.DotAll;
             _unicode = flags.Unicode;
             _unicodeSets = flags.UnicodeSets;
             _hasIndices = flags.HasIndices;
-            _regex = entry.GetRegexForConstruction();
+            _regex = regex;
             _namedGroups = compiled.NamedGroups!;
             _captureResetAncestors = compiled.CaptureResetAncestors!;
             _captureBoundaryKinds = compiled.CaptureBoundaryKinds!;
@@ -164,9 +159,6 @@ namespace JavaScriptRuntime
             _simpleLiteralPattern = IsSimpleLiteralPattern(compiled, flags)
                 ? _source
                 : null;
-            lastIndex = 0;
-            _wellKnownSymbolFastPathFlags = WellKnownSymbolFastPathFlags.All;
-            InitializeIntrinsicSurface();
         }
 
         public static RegExp CreateLiteral(string source, string flags)
@@ -215,6 +207,21 @@ namespace JavaScriptRuntime
             }
 
             return new RegExp(pattern, flags, isRegExp);
+        }
+
+        internal static RegExp Construct(object constructor, object newTarget, in JsCallArguments arguments)
+        {
+            var prototype = ObjectRuntime.GetItem(newTarget, "prototype");
+            if (!TypeUtilities.IsConstructorReturnOverride(prototype))
+            {
+                prototype = GetPrototype(RuntimeIntrinsics.GetFunctionRealm(newTarget));
+            }
+            var result = new RegExp(arguments.GetArgument(0), arguments.GetArgument(1))
+            {
+                _legacyFeaturesEnabled = ReferenceEquals(constructor, newTarget)
+            };
+            PrototypeChain.InitializePrototype(result, prototype);
+            return result;
         }
 
         public static string Escape(object? input)
@@ -558,6 +565,7 @@ namespace JavaScriptRuntime
             DefineSymbolMethod(prototype, ReplaceSymbolPropertyKey, ReplaceSymbolDelegate);
             DefineSymbolMethod(prototype, SearchSymbolPropertyKey, SearchSymbolDelegate);
             DefineSymbolMethod(prototype, SplitSymbolPropertyKey, SplitSymbolDelegate);
+            DefinePrototypeMethod(prototype, "compile", (BuiltinFunction2)PrototypeCompile, 2d);
             DefinePrototypeMethod(prototype, "exec", (BuiltinFunction1)PrototypeExec, 1d);
             DefinePrototypeMethod(prototype, "test", (BuiltinFunction1)PrototypeTest, 1d);
             DefinePrototypeMethod(prototype, "toString", (BuiltinFunction0)PrototypeToString, 0d);
@@ -668,6 +676,35 @@ namespace JavaScriptRuntime
 
         private static object? PrototypeExec(object? thisArgument, object? input)
             => GetRegExpReceiver(thisArgument, "exec").exec(input);
+
+        private static object PrototypeCompile(object? thisArgument, object? pattern, object? flags)
+        {
+            var receiver = GetRegExpReceiver(thisArgument, "compile");
+            if (!receiver._legacyFeaturesEnabled || !ReferenceEquals(receiver._creatingRealm, RuntimeIntrinsics.Current))
+            {
+                throw new TypeError("RegExp.prototype.compile requires a non-subclass RegExp from its own realm");
+            }
+            string source;
+            string flagText;
+            if (pattern is RegExp existing)
+            {
+                if (flags is not null)
+                {
+                    throw new TypeError("RegExp.prototype.compile does not accept flags with a RegExp pattern");
+                }
+                source = existing._source;
+                flagText = existing.flags;
+            }
+            else
+            {
+                source = pattern is null ? string.Empty : DotNet2JSConversions.ToStringRejectingSymbols(pattern);
+                flagText = flags is null ? string.Empty : DotNet2JSConversions.ToStringRejectingSymbols(flags);
+            }
+            var parsedFlags = ParseFlags(flagText);
+            receiver.InitializePattern(source, parsedFlags, GetPattern(source, parsedFlags));
+            ObjectRuntime.SetItem(receiver, nameof(lastIndex), 0d, true);
+            return receiver;
+        }
 
         private static object? PrototypeTest(object? thisArgument, object? input)
             => GetRegExpReceiver(thisArgument, "test").test(input);

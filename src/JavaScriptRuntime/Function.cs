@@ -1143,6 +1143,9 @@ public static class Function
             if (GlobalThis.IsSymbolConstructorTarget(constructor.Target))
                 throw new TypeError("Symbol is not a constructor");
 
+            if (GlobalThis.IsRegExpConstructorTarget(constructor.Target))
+                return RegExp.Construct(constructor, newTarget ?? constructor, arguments);
+
             if (JavaScriptRuntime.Number.IsNumberConstructor(
                     constructor.Target))
             {

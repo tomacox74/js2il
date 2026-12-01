@@ -1003,6 +1003,9 @@ namespace JavaScriptRuntime
         internal static bool IsObjectConstructorTarget(Delegate target)
             => target.Equals(_objectConstructorValue);
 
+        internal static bool IsRegExpConstructorTarget(Delegate target)
+            => target.Equals(_regExpConstructorValue);
+
         internal static object? GetIntrinsicConstructorPrototype(
             Delegate target,
             RuntimeIntrinsics intrinsics)

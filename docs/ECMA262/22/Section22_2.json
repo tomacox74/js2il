@@ -966,6 +966,17 @@
         "notes": "Creates lazy RegExp String Iterators with cached lastIndex and species construction. Default intrinsic constructor access bootstraps the current realm when needed, including fresh hosted execution without prior globalThis access. Iterator prototypes inherit the realm's Iterator.prototype and expose the RegExp String Iterator toStringTag. Full RegExp exotic, cross-realm, and Unicode behavior remains limited."
       },
       {
+        "clause": "22.2.6",
+        "feature": "Annex B RegExp.prototype.compile",
+        "status": "Supported",
+        "specUrl": "https://tc39.es/ecma262/#sec-regexp.prototype.compile",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/built-ins/RegExp/prototype/compile/RemainingConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/annexB/built-ins/RegExp/prototype/Symbol.split/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "Reinitializes a same-realm RegExp in place using coerced strings or another RegExp's internal source and flags. Rejects subclass instances, checks syntax before replacing the matcher, and resets lastIndex after updating the matcher."
+      },
+      {
         "clause": "22.2.6.10",
         "feature": "get RegExp.prototype.multiline",
         "status": "Supported with Limitations",
