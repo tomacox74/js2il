@@ -6,6 +6,9 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: verify 500 more pinned Temporal cases covering ISO PlainYearMonth
+  conversion and arithmetic, PlainMonthDay leap-day handling, and PlainDate
+  replacement and projections.
 - test262: verify 500 more pinned Temporal cases. Implement ISO PlainDate
   differences and PlainDateTime arithmetic, rounding, date/time projections,
   and calendar/time replacement. Expand UTC and fixed-offset ZonedDateTime

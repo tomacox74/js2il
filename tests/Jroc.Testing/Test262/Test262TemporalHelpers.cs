@@ -33,6 +33,10 @@ internal static partial class Test262TemporalHelpers
             (Action<object?, object?, object?>)AssertPlainTimesEqual, "assertPlainTimesEqual", 2));
         ObjectRuntime.SetItem(helpers, "assertInstantsEqual", CreateFunction(
             (Action<object?, object?, object?>)AssertInstantsEqual, "assertInstantsEqual", 2));
+        ObjectRuntime.SetItem(helpers, "assertUnreachable", CreateFunction(
+            (Action<object?>)(description => throw CreateTest262Error(TypeUtilities.ToBoolean(description)
+                ? "This code should not be executed: " + DotNet2JSConversions.ToStringRejectingSymbols(description)
+                : "This code should not be executed")), "assertUnreachable", 1));
         RegisterPlainDateHelpers(helpers);
         ObjectRuntime.SetItem(helpers, "assertDuration", CreateFunction(
             (BuiltinFunctionVariadic)AssertDuration, "assertDuration", 11));
@@ -56,6 +60,7 @@ internal static partial class Test262TemporalHelpers
             (Func<object>)PlainTimeStringsAmbiguous, "plainTimeStringsAmbiguous", 0));
         ObjectRuntime.SetItem(iso, "plainTimeStringsUnambiguous", CreateFunction(
             (Func<object>)PlainTimeStringsUnambiguous, "plainTimeStringsUnambiguous", 0));
+        RegisterPartialDateHelpers(helpers, iso);
         ObjectRuntime.SetItem(helpers, "ISO", iso);
         return helpers;
     }

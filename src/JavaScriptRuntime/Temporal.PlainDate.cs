@@ -82,6 +82,35 @@ public static partial class Temporal
                     (BuiltinFunction2)(static (receiver, other, options) => DifferencePlainDate(receiver, other, options, true)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
                     (BuiltinFunction2)(static (receiver, other, options) => DifferencePlainDate(receiver, other, options, false)), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "with",
+                    (BuiltinFunction2)(static (receiver, fields, options) =>
+                        WithPlainDate(RequirePlainDate(receiver), fields, options)), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "withCalendar",
+                    (BuiltinFunction1)(static (receiver, calendar) =>
+                    {
+                        var date = RequirePlainDate(receiver);
+                        ToCalendarIdentifier(calendar);
+                        return new TemporalPlainDate(date.Year, date.Month, date.Day);
+                    }), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainDateTime",
+                    (BuiltinFunction1)((receiver, time) =>
+                    {
+                        var date = RequirePlainDate(receiver);
+                        var clock = time is null ? 0 : ToTemporalTime(time).Nanoseconds;
+                        return CreatePlainDateTime(date.EpochDays, clock, intrinsics);
+                    }), 0d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainYearMonth",
+                    (BuiltinFunction0)(receiver =>
+                    {
+                        var date = RequirePlainDate(receiver);
+                        return CreatePartialDate(YearMonthKind, new ISODate(date.Year, date.Month, 1), intrinsics);
+                    }), 0d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainMonthDay",
+                    (BuiltinFunction0)(receiver =>
+                    {
+                        var date = RequirePlainDate(receiver);
+                        return CreatePartialDate(MonthDayKind, new ISODate(MonthDayReferenceYear, date.Month, date.Day), intrinsics);
+                    }), 0d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toString",
                     (BuiltinFunction1)(static (receiver, options) => FormatPlainDate(RequirePlainDate(receiver), options)), 0d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toJSON",
@@ -95,6 +124,22 @@ public static partial class Temporal
     private static TemporalPlainDate RequirePlainDate(object? receiver)
         => receiver as TemporalPlainDate
             ?? throw new TypeError("Temporal.PlainDate method called on incompatible receiver");
+
+    private static TemporalPlainDate WithPlainDate(TemporalPlainDate value, object? item, object? options)
+    {
+        if (TypeUtilities.IsPrimitive(item))
+        {
+            throw new TypeError("Temporal partial fields must be an object");
+        }
+        RejectCalendarAndTimeZone(item!);
+        var (year, month, monthCode, day) = ReadDateFields(item!);
+        if (year is null && month is null && monthCode is null && day is null)
+        {
+            throw new TypeError("At least one Temporal date field is required");
+        }
+        return RegulateDate(year ?? value.Year, month ?? (monthCode is null ? value.Month : null), monthCode,
+            day ?? value.Day, GetRejectOverflow(GetTemporalOptions(options)));
+    }
 
     private static bool IsISOLeapYear(int year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
 

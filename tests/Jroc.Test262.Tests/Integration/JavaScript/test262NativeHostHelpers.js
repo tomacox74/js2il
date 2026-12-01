@@ -832,6 +832,42 @@ TemporalHelpers.checkSubclassingIgnoredStatic(Temporal.Duration, "from", ["PT3H"
 });
 
 const equalityProbeDateTime = new Temporal.PlainDateTime(2000, 5, 2, 12, 34, 56);
+assert.sameValue(TemporalHelpers.assertPlainMonthDay.name, "assertPlainMonthDay");
+assert.sameValue(TemporalHelpers.assertPlainMonthDay.length, 3);
+assert.sameValue(TemporalHelpers.assertPlainYearMonth.name, "assertPlainYearMonth");
+assert.sameValue(TemporalHelpers.assertPlainYearMonth.length, 4);
+assert.sameValue(TemporalHelpers.assertUnreachable.name, "assertUnreachable");
+assert.sameValue(TemporalHelpers.assertUnreachable.length, 1);
+assert.throws(Test262Error, function() {
+    TemporalHelpers.assertUnreachable();
+});
+let temporalUnreachableMessage;
+try {
+    TemporalHelpers.assertUnreachable("overflow getter");
+} catch (error) {
+    temporalUnreachableMessage = error.message;
+}
+assert.sameValue(temporalUnreachableMessage, "This code should not be executed: overflow getter");
+const helperLeapDay = new Temporal.PlainMonthDay(2, 29, "iso8601", 2000);
+TemporalHelpers.assertPlainMonthDay(helperLeapDay, "M02", 29, "reference year", 2000);
+assert.throws(assert.AssertionError, function() {
+    TemporalHelpers.assertPlainMonthDay(helperLeapDay, "M02", 29);
+});
+const helperNegativeYearMonth = new Temporal.PlainYearMonth(-9999, 2, "iso8601", 23);
+TemporalHelpers.assertPlainYearMonth(helperNegativeYearMonth, -9999, 2, "M02", "reference day", undefined, undefined, 23);
+assert.throws(assert.AssertionError, function() {
+    TemporalHelpers.assertPlainYearMonth(helperNegativeYearMonth, -9999, 2, "M02");
+});
+TemporalHelpers.assertPlainYearMonth(new Temporal.PlainYearMonth(2024, 2), 2024, 2, "M02",
+    "computed reference day", undefined, undefined, null);
+assert.sameValue(TemporalHelpers.ISOMonths.length, 12);
+assert.sameValue(TemporalHelpers.ISOMonths[1].monthCode, "M02");
+assert.sameValue(TemporalHelpers.ISOMonths[1].daysInMonth, 29);
+assert.sameValue(TemporalHelpers.ISO.plainMonthDayStringsValid().includes("--1001"), true);
+assert.sameValue(TemporalHelpers.ISO.plainMonthDayStringsInvalid().includes("11-18junk"), true);
+assert.sameValue(TemporalHelpers.ISO.plainYearMonthStringsValid().includes("+00197611"), true);
+assert.sameValue(TemporalHelpers.ISO.plainYearMonthStringsInvalid().includes("2020-13"), true);
+assert.compareArray(TemporalHelpers.ISO.plainYearMonthStringsValidNegativeYear(), ["-009999-11"]);
 TemporalHelpers.assertPlainDateTimesEqual(equalityProbeDateTime, Temporal.PlainDateTime.from("2000-05-02T12:34:56"));
 assert.throws(assert.AssertionError, function() {
     TemporalHelpers.assertPlainDateTimesEqual(equalityProbeDateTime, Temporal.PlainDateTime.from("2000-05-02T12:34:57"));
