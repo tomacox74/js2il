@@ -48,6 +48,18 @@ public static partial class Temporal
                         (BuiltinFunction2)((_, first, second) => (double)CompareDateTimes(
                             ToTemporalDateTime(first, null, intrinsics), ToTemporalDateTime(second, null, intrinsics))), 2d);
                 }
+                else if (kind is YearMonthKind or MonthDayKind)
+                {
+                    GlobalThis.DefineBuiltinFunctionProperty(constructor, "from",
+                        (BuiltinFunction2)((_, item, options) => ToTemporalPartialDate(item, options, kind, intrinsics)), 1d);
+                    if (kind == YearMonthKind)
+                    {
+                        GlobalThis.DefineBuiltinFunctionProperty(constructor, "compare",
+                            (BuiltinFunction2)((_, first, second) => (double)ComparePartialDates(
+                                ToTemporalPartialDate(first, null, kind, intrinsics),
+                                ToTemporalPartialDate(second, null, kind, intrinsics))), 2d);
+                    }
+                }
             });
 
     internal static JsObject GetCalendarObjectPrototype(RuntimeIntrinsics intrinsics, string kind)
@@ -141,6 +153,42 @@ public static partial class Temporal
                         }), 0d);
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainTime",
                         (BuiltinFunction0)(receiver => new TemporalPlainTime(Require(receiver).Time.Nanoseconds)), 0d);
+                }
+                if (kind is YearMonthKind or MonthDayKind)
+                {
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "equals",
+                        (BuiltinFunction1)((receiver, other) => ComparePartialDates(Require(receiver),
+                            ToTemporalPartialDate(other, null, kind, intrinsics)) == 0), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "with",
+                        (BuiltinFunction2)((receiver, fields, options) => WithPartialDate(Require(receiver),
+                            fields, options, intrinsics)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainDate",
+                        (BuiltinFunction1)((receiver, fields) => PartialDateToPlainDate(Require(receiver), fields)), 1d);
+                }
+                if (kind == YearMonthKind)
+                {
+                    DefineTemporalGetter(prototype, "era", receiver => { Require(receiver); return null; });
+                    DefineTemporalGetter(prototype, "eraYear", receiver => { Require(receiver); return null; });
+                    DefineTemporalGetter(prototype, "daysInMonth", receiver =>
+                    {
+                        var date = Require(receiver);
+                        return (double)ISODaysInMonth(date.Year, date.Month);
+                    });
+                    DefineTemporalGetter(prototype, "daysInYear", receiver => IsISOLeapYear(Require(receiver).Year) ? 366d : 365d);
+                    DefineTemporalGetter(prototype, "monthsInYear", receiver => { Require(receiver); return 12d; });
+                    DefineTemporalGetter(prototype, "inLeapYear", receiver => IsISOLeapYear(Require(receiver).Year));
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "add",
+                        (BuiltinFunction2)((receiver, item, options) => AddPlainYearMonth(Require(receiver),
+                            item, options, intrinsics, subtract: false)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "subtract",
+                        (BuiltinFunction2)((receiver, item, options) => AddPlainYearMonth(Require(receiver),
+                            item, options, intrinsics, subtract: true)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "since",
+                        (BuiltinFunction2)((receiver, item, options) => DifferencePlainYearMonth(Require(receiver),
+                            item, options, intrinsics, since: true)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
+                        (BuiltinFunction2)((receiver, item, options) => DifferencePlainYearMonth(Require(receiver),
+                            item, options, intrinsics, since: false)), 1d);
                 }
                 if (kind == "ZonedDateTime")
                 {

@@ -11,9 +11,9 @@ Coverage for the current development branch. Counts and percentages are per stan
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
 | Annex B | 60 | 0 | 1,026 | 1,086 | **5.52%** |
-| Built-in objects and APIs | 21,073 | 37 | 2,402 | 23,512 | **89.63%** |
+| Built-in objects and APIs | 21,573 | 37 | 1,902 | 23,512 | **91.75%** |
 | Language syntax and semantics | 22,576 | 626 | 441 | 23,643 | **95.49%** |
-| **Total** | 43,709 | 663 | 3,869 | 48,241 | **90.61%** |
+| **Total** | 44,209 | 663 | 3,369 | 48,241 | **91.64%** |
 
 ## Language Areas
 
@@ -215,7 +215,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `StringIteratorPrototype` | 6 | 0 | 1 | 7 | **85.71%** |
 | `SuppressedError` | 20 | 0 | 2 | 22 | **90.91%** |
 | `Symbol` | 76 | 0 | 22 | 98 | **77.55%** |
-| `Temporal` | 2,501 | 0 | 2,083 | 4,584 | **54.56%** |
+| `Temporal` | 3,001 | 0 | 1,583 | 4,584 | **65.47%** |
 | `ThrowTypeError` | 0 | 0 | 14 | 14 | **0.00%** |
 | `TypedArray` | 1,397 | 0 | 41 | 1,438 | **97.15%** |
 | `TypedArrayConstructors` | 733 | 0 | 3 | 736 | **99.59%** |

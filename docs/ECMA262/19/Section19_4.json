@@ -77,7 +77,20 @@
           "test/built-ins/Temporal/PlainDate/prototype/weekOfYear/basic.js",
           "test/built-ins/Temporal/PlainDateTime/prototype/yearOfWeek/basic.js"
         ],
-        "notes": "Supports ISO construction, from, compare, equals, Gregorian date/calendar accessors, add/subtract, toString and toJSON. On the development branch, PlainDate and PlainDateTime expose ISO weekOfYear and yearOfWeek, and PlainDate supports since and until with calendar-relative rounding. Conversion accepts ISO strings, property bags and supported calendar-bearing Temporal slots. Calendar arithmetic constrains or rejects the target month before adding weeks and exact whole days, including time-unit balancing toward zero. PlainDate with and withCalendar, calendar-relative Duration.total, and non-ISO calendars remain unsupported. ZonedDateTime is limited to UTC and minute-precision fixed offsets. toLocaleString returns the base ISO representation, not localized output."
+        "notes": "Supports ISO construction, from, compare, equals, Gregorian date/calendar accessors, add/subtract, toString and toJSON. On the development branch, PlainDate and PlainDateTime expose ISO weekOfYear and yearOfWeek, and PlainDate supports since and until with calendar-relative rounding. PlainDate also supports with, withCalendar, toPlainDateTime, toPlainMonthDay and toPlainYearMonth. Conversion accepts ISO strings, property bags and supported calendar-bearing Temporal slots. Calendar arithmetic constrains or rejects the target month before adding weeks and exact whole days, including time-unit balancing toward zero. Calendar-relative Duration.total and non-ISO calendars remain unsupported. ZonedDateTime is limited to UTC and minute-precision fixed offsets. toLocaleString returns the base ISO representation, not localized output."
+      },
+      {
+        "clause": "19.4",
+        "feature": "Temporal.PlainYearMonth and PlainMonthDay ISO conversion and operations",
+        "status": "Supported with Limitations",
+        "specUrl": "https://tc39.es/proposal-temporal/#sec-temporal-plainyearmonth-objects",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainYearMonth/from/TemporalIsoCalendarExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainYearMonth/prototype/until/TemporalIsoCalendarExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainMonthDay/prototype/with/TemporalIsoCalendarExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDate/prototype/toPlainDateTime/TemporalIsoCalendarExecutionTests.cs"
+        ],
+        "notes": "On the development branch, PlainYearMonth and PlainMonthDay support ISO partial-date parsing, field regulation and canonical reference dates. PlainYearMonth supports comparison, calendar fields, whole-month arithmetic and rounded differences. PlainMonthDay supports equality, field replacement and PlainDate projection, with leap days regulated according to the overflow option. Non-ISO calendars remain unsupported."
       },
       {
         "clause": "19.4",
