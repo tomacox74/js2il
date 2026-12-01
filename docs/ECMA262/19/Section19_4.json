@@ -121,7 +121,7 @@
       },
       {
         "clause": "19.4",
-        "feature": "Temporal.ZonedDateTime UTC and fixed-offset conversion and projection",
+        "feature": "Temporal.ZonedDateTime UTC and fixed-offset conversion, projection and arithmetic",
         "status": "Supported with Limitations",
         "specUrl": "https://tc39.es/proposal-temporal/#sec-temporal-zoneddatetime-objects",
         "testScripts": [
@@ -131,7 +131,7 @@
           "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/toInstant/TemporalConversionExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/toPlainDateTime/TemporalConversionExecutionTests.cs"
         ],
-        "notes": "The development branch supports conversion from ISO strings and property bags, comparison by epoch nanoseconds, and equality by instant and time-zone identifier. It also exposes offset fields and projections to Instant, PlainDate, PlainDateTime and PlainTime. Time zones are limited to UTC and whole-minute fixed offsets; named zones and daylight-saving transitions are not implemented."
+        "notes": "The development branch supports conversion from ISO strings and property bags, comparison by epoch nanoseconds, and equality by instant and time-zone identifier. It exposes offset fields and projections to Instant, PlainDate, PlainDateTime and PlainTime. PlainDate and PlainDateTime can convert to ZonedDateTime. ZonedDateTime supports add, subtract, since, until, round, with and withPlainTime. UTC and whole-minute fixed offsets have no transitions and getTimeZoneTransition returns null. Named zones and daylight-saving transitions are not implemented."
       },
       {
         "clause": "19.4",
@@ -244,7 +244,7 @@
           "test/built-ins/Temporal/Duration/prototype/subtract/subclassing-ignored.js",
           "test/built-ins/Temporal/Duration/prototype/toString/throws-when-rounded-duration-is-invalid.js"
         ],
-        "notes": "Supports the ten-field Duration constructor, from, branded field accessors, sign, blank, abs, negated and with. Duration-like property bags are read and converted in alphabetical order; ISO duration strings preserve fractional time units exactly. Mixed signs, nonintegral fields, calendar-field limits and the normalized 2^53-second bound are validated. Immutable result operations create base Duration values without consulting constructor or species overrides. add and subtract support day/time units, with exact integer nanosecond arithmetic, balancing to the largest input unit, correctly rounded binary64 fields and result-range validation; years, months and weeks are rejected. Numeric compare preserves nanosecond precision and short-circuits identical slots. total supports fixed units from day through nanosecond with one correctly rounded conversion of the exact ratio. Calendar-relative comparison and totals, supplied relativeTo values, time zones and Duration.round remain unsupported. toString and toJSON produce ISO duration strings; toString supports fractional-second precision, second-or-finer smallestUnit and nine signed rounding modes. toLocaleString uses the base ISO representation, not Intl.DurationFormat. valueOf rejects numeric coercion with TypeError. This development-branch coverage does not imply full Temporal support."
+        "notes": "Supports the ten-field Duration constructor, from, branded field accessors, sign, blank, abs, negated and with. Duration-like property bags are read and converted in alphabetical order; ISO duration strings preserve fractional time units exactly. Mixed signs, nonintegral fields, calendar-field limits and the normalized 2^53-second bound are validated. Immutable result operations create base Duration values without consulting constructor or species overrides. add and subtract support day/time units with exact nanosecond arithmetic; years, months and weeks are rejected by those operations. On the development branch, compare, total and round support relativeTo in the ISO calendar, including UTC and whole-minute fixed-offset ZonedDateTime values. total converts the exact ratio to binary64 in one rounding step. Named time zones and non-ISO calendars are not implemented. toString and toJSON produce ISO duration strings; toString supports fractional-second precision, second-or-finer smallestUnit and nine signed rounding modes. toLocaleString uses the base ISO representation, not Intl.DurationFormat. valueOf rejects numeric coercion with TypeError."
       },
       {
         "clause": "19.4.1",

@@ -166,7 +166,7 @@ public static partial class Temporal
         return new SecondsStringPrecision(digits, unit, increment);
     }
 
-    private static BigInteger RoundTimeDuration(BigInteger nanoseconds, long increment, TemporalRoundingMode mode)
+    private static BigInteger RoundTimeDuration(BigInteger nanoseconds, BigInteger increment, TemporalRoundingMode mode)
     {
         var magnitude = BigInteger.Abs(nanoseconds);
         var quotient = BigInteger.DivRem(magnitude, increment, out var remainder);

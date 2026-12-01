@@ -153,6 +153,9 @@ public static partial class Temporal
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
                         (BuiltinFunction2)((receiver, other, options) => DifferencePlainDateTime(
                             Require(receiver), other, options, intrinsics, since: false)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "toZonedDateTime",
+                        (BuiltinFunction2)((receiver, timeZone, options) =>
+                            PlainDateTimeToZoned(Require(receiver), timeZone, options, intrinsics)), 1d);
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "withPlainTime",
                         (BuiltinFunction1)((receiver, time) =>
                         {
@@ -335,11 +338,7 @@ public static partial class Temporal
         var duration = ToTemporalDuration(item);
         var reject = GetRejectOverflow(GetTemporalOptions(options));
         var sign = subtract ? -1 : 1;
-        // Floor division balances negative time across the previous midnight.
-        var total = value.Time.Nanoseconds + sign * duration.TimeNanoseconds;
-        var carry = FloorDivide(total, NanosecondsPerDay);
-        var time = (long)(total - carry * NanosecondsPerDay);
-        var days = AddISOCivilDuration(new ISODate(value.Year, value.Month, value.Day), duration, sign, carry, reject);
+        var (days, time) = AddFixedCivilDateTime(value, duration, sign, reject);
         if (days < -100_000_001 || days > 100_000_000)
         {
             throw new RangeError("Temporal date-time arithmetic is outside its valid range");
@@ -347,11 +346,29 @@ public static partial class Temporal
         return CreatePlainDateTime((long)days, time, intrinsics);
     }
 
+    private static (BigInteger Days, long Time) AddFixedCivilDateTime(TemporalCalendarObject value,
+        TemporalDuration duration, int sign, bool reject)
+    {
+        // Floor division balances negative time across the previous midnight.
+        var total = value.Time.Nanoseconds + sign * duration.TimeNanoseconds;
+        var carry = FloorDivide(total, NanosecondsPerDay);
+        var time = (long)(total - carry * NanosecondsPerDay);
+        var days = AddISOCivilDuration(new ISODate(value.Year, value.Month, value.Day), duration, sign, carry, reject);
+        return (days, time);
+    }
+
     private static TemporalCalendarObject RoundPlainDateTime(TemporalCalendarObject value, object? roundTo, RuntimeIntrinsics intrinsics)
+    {
+        var rounded = RoundFixedCivilTime(value, roundTo);
+        var days = ISODaysFromEpoch(new ISODate(value.Year, value.Month, value.Day)) + rounded / NanosecondsPerDay;
+        return CreatePlainDateTime(days, rounded % NanosecondsPerDay, intrinsics);
+    }
+
+    private static long RoundFixedCivilTime(TemporalCalendarObject value, object? roundTo)
     {
         if (roundTo is null)
         {
-            throw new TypeError("Temporal.PlainDateTime.round requires an argument");
+            throw new TypeError("Temporal." + value.Kind + ".round requires an argument");
         }
         object? options;
         if (roundTo is string unitName)
@@ -384,9 +401,7 @@ public static partial class Temporal
             nanoseconds = (long)increment * TimeUnitLength(timeUnit);
         }
 
-        var rounded = (long)RoundTimeDuration(value.Time.Nanoseconds, nanoseconds, mode);
-        var days = ISODaysFromEpoch(new ISODate(value.Year, value.Month, value.Day)) + rounded / NanosecondsPerDay;
-        return CreatePlainDateTime(days, rounded % NanosecondsPerDay, intrinsics);
+        return (long)RoundTimeDuration(value.Time.Nanoseconds, nanoseconds, mode);
     }
 
     private static string FormatCalendarObject(TemporalCalendarObject value, object? suppliedOptions)

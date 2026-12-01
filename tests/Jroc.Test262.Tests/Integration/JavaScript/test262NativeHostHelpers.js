@@ -882,6 +882,17 @@ assert.throws(assert.AssertionError, function() {
 });
 
 assert.sameValue(TemporalHelpers.assertInstantsEqual.name, "assertInstantsEqual");
+TemporalHelpers.checkToTemporalPlainDateTimeFastPath(function(date) {
+    assert.sameValue(Temporal.PlainDateTime.from(date).year, 2000);
+});
+assert.throws(assert.AssertionError, function() {
+    TemporalHelpers.checkToTemporalPlainDateTimeFastPath(function(date) { return date.year; });
+});
+const nativeZoned = new Temporal.ZonedDateTime(0n, "+01:30");
+TemporalHelpers.assertZonedDateTimesEqual(nativeZoned, new Temporal.ZonedDateTime(0n, "+0130"));
+assert.throws(assert.AssertionError, () => {
+    TemporalHelpers.assertZonedDateTimesEqual(nativeZoned, new Temporal.ZonedDateTime(0n, "UTC"));
+});
 assert.sameValue(TemporalHelpers.assertInstantsEqual.length, 2);
 const nativeInstant = new Temporal.Instant(-1500000000n);
 TemporalHelpers.assertInstantsEqual(nativeInstant, Temporal.Instant.from("1969-12-31T23:59:58.5Z"));
