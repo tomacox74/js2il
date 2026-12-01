@@ -4,7 +4,7 @@
 
 [Back to Section20](Section20.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-10-09T04:55:53Z
+> Last generated (UTC): 2026-12-01T23:03:02Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -69,7 +69,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Object(value) (callable semantics) | Supported with Limitations | [`IntrinsicCallables_Object_Callable_ReturnsObject.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_Object_Callable_ReturnsObject.js)<br>`tests/Jroc.Test262.Tests/built-ins/Object/ExecutionTests.cs` | `test/built-ins/Object/S15.2.1.1_A1_T1.js`<br>`test/built-ins/Object/S15.2.1.1_A1_T2.js`<br>`test/built-ins/Object/S15.2.1.1_A1_T3.js`<br>`test/built-ins/Object/S15.2.2.1_A2_T5.js` | Calls to Object(...) are lowered to JavaScriptRuntime.Object.Construct(...). No-argument, null, and undefined calls now create ordinary objects with `Object.prototype`; primitive strings, numbers, booleans, symbols, and bigints are wrapped; object values are returned unchanged, including the covered Date object constructor case. Full wrapper/internal-slot fidelity remains partial outside the covered cases. |
+| Object(value) call and construction | Supported with Limitations | [`IntrinsicCallables_Object_Callable_ReturnsObject.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_Object_Callable_ReturnsObject.js)<br>`tests/Jroc.Test262.Tests/built-ins/Object/ExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/built-ins/Object/RealmSemanticsExecutionTests.cs` | `test/built-ins/Object/S15.2.1.1_A1_T1.js`<br>`test/built-ins/Object/S15.2.1.1_A1_T2.js`<br>`test/built-ins/Object/S15.2.1.1_A1_T3.js`<br>`test/built-ins/Object/S15.2.2.1_A2_T5.js`<br>`test/built-ins/Object/subclass-object-arg.js` | Ordinary calls create objects for nullish inputs, wrap primitive inputs, and return object inputs unchanged. Construction with a different newTarget instead creates a fresh ordinary object with the newTarget prototype, including Object subclasses and Reflect.construct. Full wrapper/internal-slot fidelity remains partial outside the covered cases. |
 
 ### 20.1.2.1 ([tc39.es](https://tc39.es/ecma262/#sec-object.assign))
 

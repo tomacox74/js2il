@@ -4,7 +4,7 @@
 
 [Back to Section20](Section20.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-09-10T01:09:21Z
+> Last generated (UTC): 2026-12-01T23:03:02Z
 
 JROC supports Symbol callable creation, global registry APIs (Symbol.for/keyFor), well-known symbols, core Symbol.prototype behaviors (description/toString/valueOf), symbol-key reflection on ordinary objects, Array.prototype.concat spreadability hooks, and Object.prototype.toString Symbol.toStringTag lookup. Some broader well-known-symbol protocol integrations remain tracked as limitations.
 
@@ -56,7 +56,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Symbol([description]) callable (basic) | Supported with Limitations | [`IntrinsicCallables_Symbol_Callable_Basic.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_Symbol_Callable_Basic.js) |  | Supports callable invocation with 0/1 arguments, unique symbol instances, and typeof === 'symbol'. Registry APIs and well-known symbols are documented in separate support entries. |
+| Symbol([description]) call and construction | Supported with Limitations | [`IntrinsicCallables_Symbol_Callable_Basic.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_Symbol_Callable_Basic.js)<br>`tests/Jroc.Test262.Tests/built-ins/Symbol/RealmSemanticsExecutionTests.cs` | `test/built-ins/Symbol/invoked-with-new.js`<br>`test/built-ins/Symbol/is-constructor.js`<br>`test/built-ins/Symbol/name.js` | Calls create unique values with typeof === 'symbol'. Symbol has constructor identity but invoking it with new throws TypeError. The built-in function exposes the standard Symbol name. |
 
 ### 20.4.2 ([tc39.es](https://tc39.es/ecma262/#sec-properties-of-the-symbol-constructor))
 
@@ -68,7 +68,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Symbol.for(key) and Symbol.keyFor(sym) registry APIs | Supported | [`IntrinsicCallables_Symbol_Registry_WellKnown.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_Symbol_Registry_WellKnown.js)<br>`tests/Jroc.Test262.Tests/built-ins/Symbol/PortNext100ExecutionTests.cs` |  | Supports global symbol registry round-tripping, callable metadata, and TypeError on non-symbol Symbol.keyFor input. PortNext100ExecutionTests additionally covers Symbol.for key coercion including abrupt toString completion and Symbol input rejection, plus Symbol.keyFor registry hits and misses. |
+| Symbol.for(key) and Symbol.keyFor(sym) registry APIs | Supported | [`IntrinsicCallables_Symbol_Registry_WellKnown.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_Symbol_Registry_WellKnown.js)<br>`tests/Jroc.Test262.Tests/built-ins/Symbol/PortNext100ExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/built-ins/Symbol/for/RealmSemanticsExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/built-ins/Symbol/keyFor/RealmSemanticsExecutionTests.cs` | `test/built-ins/Symbol/for/cross-realm.js`<br>`test/built-ins/Symbol/keyFor/cross-realm.js` | The symbol registry is shared by realms within one JavaScript agent. Supports key coercion, registry hits and misses, and TypeError on non-symbol Symbol.keyFor inputs. |
 
 ### 20.4.2.4 ([tc39.es](https://tc39.es/ecma262/#sec-symbol.isconcatspreadable))
 

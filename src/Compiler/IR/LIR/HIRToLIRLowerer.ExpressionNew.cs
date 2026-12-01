@@ -434,6 +434,12 @@ public sealed partial class HIRToLIRLowerer
             return true;
         }
 
+        // Symbol's JavaScript [[Construct]] throws; its CLR constructors create values.
+        if (ctorName == "Symbol")
+        {
+            return TryLowerDynamicNewExpression(newExpr, out resultTempVar);
+        }
+
         // PL3.3g: generic intrinsic constructor support (Date/RegExp/Set/Promise/Int32Array/etc.)
         var intrinsicType = _runtimeIntrinsicCatalog.TryGetIntrinsicObject(ctorName, out var intrinsic) && intrinsic != null
             ? intrinsic.Type

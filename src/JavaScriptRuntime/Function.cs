@@ -1169,6 +1169,19 @@ public static class Function
                     newTarget ?? constructor);
             }
 
+            if (newTarget is not null && !ReferenceEquals(newTarget, constructor)
+                && GlobalThis.IsObjectConstructorTarget(constructor.Target))
+            {
+                var prototype = ObjectRuntime.GetItem(newTarget, "prototype");
+                var result = new JsObject();
+                PrototypeChain.InitializePrototype(
+                    result,
+                    TypeUtilities.IsConstructorReturnOverride(prototype)
+                        ? prototype
+                        : RuntimeIntrinsics.GetFunctionRealm(newTarget).ObjectPrototype);
+                return result;
+            }
+
             var constructorRealm = RuntimeIntrinsics.GetFunctionRealm(newTarget ?? constructor);
             var instance = ObjectRuntime.CreateOrdinaryObject(constructorRealm);
 

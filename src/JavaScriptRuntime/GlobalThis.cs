@@ -993,11 +993,14 @@ namespace JavaScriptRuntime
         internal static bool IsSymbolConstructorTarget(Delegate target)
             => target.Method == ((BuiltinFunction1)SymbolCall).Method;
 
+        internal static bool IsObjectConstructorTarget(Delegate target)
+            => target.Equals(_objectConstructorValue);
+
         internal static object? GetIntrinsicConstructorPrototype(
             Delegate target,
             RuntimeIntrinsics intrinsics)
         {
-            if (target.Equals(_objectConstructorValue))
+            if (IsObjectConstructorTarget(target))
             {
                 return intrinsics.ObjectPrototype;
             }
