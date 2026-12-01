@@ -10,10 +10,10 @@ Coverage for the current development branch. Counts and percentages are per stan
 
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
-| Annex B | 60 | 0 | 1,026 | 1,086 | **5.52%** |
+| Annex B | 60 | 417 | 609 | 1,086 | **5.52%** |
 | Built-in objects and APIs | 23,286 | 58 | 168 | 23,512 | **99.04%** |
 | Language syntax and semantics | 22,576 | 973 | 94 | 23,643 | **95.49%** |
-| **Total** | 45,922 | 1,031 | 1,288 | 48,241 | **95.19%** |
+| **Total** | 45,922 | 1,448 | 871 | 48,241 | **95.19%** |
 
 ## Language Areas
 
@@ -239,7 +239,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `built-ins/TypedArrayConstructors` | 0 | 0 | 1 | 1 | **0.00%** |
 | `built-ins/unescape` | 0 | 0 | 19 | 19 | **0.00%** |
 | `language/comments` | 0 | 0 | 8 | 8 | **0.00%** |
-| `language/eval-code` | 0 | 0 | 469 | 469 | **0.00%** |
+| `language/eval-code` | 0 | 417 | 52 | 469 | **0.00%** |
 | `language/expressions` | 0 | 0 | 26 | 26 | **0.00%** |
 | `language/function-code` | 0 | 0 | 159 | 159 | **0.00%** |
 | `language/global-code` | 0 | 0 | 153 | 153 | **0.00%** |

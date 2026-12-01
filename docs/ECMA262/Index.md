@@ -35,8 +35,8 @@ For the current development branch, Test262 provides the following conformance e
 | Conformance status | Tests | Percentage of applicable Test262 tests |
 |---|---:|---:|
 | Verified passing | 45,922 | **95.19%** |
-| Known unsupported | 1,031 | 2.14% |
-| No published result | 1,288 | 2.67% |
+| Known unsupported | 1,448 | 3.00% |
+| No published result | 871 | 1.81% |
 | **Total applicable ECMA-262 tests** | **48,241** | **100.00%** |
 
 See the [detailed Test262 conformance breakdown](Test262Conformance.md) for results by language area, expression and statement feature, built-in API, and Annex B feature.
