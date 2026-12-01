@@ -66,6 +66,13 @@ public static partial class Temporal
             _ => throw new ArgumentOutOfRangeException(nameof(unit))
         };
 
+    private static (long EpochDays, long TimeNanoseconds) SplitEpochAtOffset(BigInteger epoch, int offsetMinutes)
+    {
+        var local = epoch + offsetMinutes * TimeUnitLength(TimeUnit.Minute);
+        var days = FloorDivide(local, NanosecondsPerDay);
+        return ((long)days, (long)(local - days * NanosecondsPerDay));
+    }
+
     private static TimeUnit GetTimeUnit(object? value, bool required)
     {
         if (value is null)
@@ -197,6 +204,22 @@ public static partial class Temporal
         };
     }
 
+    private static object? GetTemporalRoundOptions(object? roundTo, string kind)
+    {
+        if (roundTo is null)
+        {
+            throw new TypeError("Temporal." + kind + ".round requires an argument");
+        }
+        if (roundTo is not string unit)
+        {
+            return GetTemporalOptions(roundTo);
+        }
+        var options = new JsObject();
+        PrototypeChain.SetPrototype(options, JsNull.Null);
+        ObjectRuntime.SetProperty(options, "smallestUnit", unit);
+        return options;
+    }
+
     private static double GetTemporalRoundingIncrement(object? options)
     {
         var raw = GetTemporalOption(options, "roundingIncrement");
@@ -241,13 +264,20 @@ public static partial class Temporal
         }
     }
 
-    private static TemporalDuration DifferenceTimeNanoseconds(BigInteger difference, object? suppliedOptions, TimeUnit defaultLargest)
+    private static (string? LargestUnit, long Increment, TemporalRoundingMode Mode, string? SmallestUnit)
+        ReadTemporalDifferenceOptions(object? suppliedOptions)
     {
         var options = GetTemporalOptions(suppliedOptions);
         var largestName = GetTemporalUnitOption(options, "largestUnit");
-        var increment = GetTemporalRoundingIncrement(options);
+        var increment = (long)GetTemporalRoundingIncrement(options);
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
         var smallestName = GetTemporalUnitOption(options, "smallestUnit");
+        return (largestName, increment, mode, smallestName);
+    }
+
+    private static TemporalDuration DifferenceTimeNanoseconds(BigInteger difference, object? suppliedOptions, TimeUnit defaultLargest)
+    {
+        var (largestName, increment, mode, smallestName) = ReadTemporalDifferenceOptions(suppliedOptions);
         var largest = largestName is null or "auto" ? TimeUnit.Unset : GetTimeUnit(largestName, true);
         var smallest = smallestName is null ? TimeUnit.Nanosecond : GetTimeUnit(smallestName, true);
         if (largest == TimeUnit.Unset)
@@ -259,7 +289,7 @@ public static partial class Temporal
             throw new RangeError("largestUnit must not be smaller than smallestUnit");
         }
         ValidateTimeRoundingIncrement(increment, smallest, false);
-        var rounded = RoundTimeDuration(difference, (long)increment * TimeUnitLength(smallest), mode);
+        var rounded = RoundTimeDuration(difference, increment * TimeUnitLength(smallest), mode);
         var fields = new double[10];
         var remainder = BigInteger.Abs(rounded);
         for (var unit = largest; unit <= TimeUnit.Nanosecond; unit++)

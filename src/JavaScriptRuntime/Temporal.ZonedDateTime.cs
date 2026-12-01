@@ -202,7 +202,7 @@ public static partial class Temporal
         var parsed = ParseISODateTime(text, allowDateOnly: true);
         if (parsed.Clock.Length != 0)
         {
-            _ = ParseInstantClock(parsed);
+            _ = ParseISOClockNanoseconds(parsed);
         }
         if (parsed.Annotations.TimeZone is string identifier)
         {
@@ -223,10 +223,8 @@ public static partial class Temporal
         RuntimeIntrinsics intrinsics)
     {
         TemporalInstant.ValidateNanoseconds(epoch);
-        var local = epoch + zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
-        var days = FloorDivide(local, NanosecondsPerDay);
-        var date = ISODateFromEpochDays((long)days);
-        var time = (long)(local - days * NanosecondsPerDay);
+        var (days, time) = SplitEpochAtOffset(epoch, zone.OffsetMinutes);
+        var date = ISODateFromEpochDays(days);
         var result = new TemporalCalendarObject("ZonedDateTime", date.Year, date.Month, date.Day, time,
             epoch, zone.Identifier, zone.OffsetMinutes);
         PrototypeChain.SetPrototype(result, GetCalendarObjectPrototype(intrinsics, "ZonedDateTime"));
@@ -265,7 +263,7 @@ public static partial class Temporal
         }
         var zone = ParseZonedDateTimeTimeZone(zoneName);
         ValidateCalendarIdentifier(parsed.Annotations.Calendar);
-        var time = parsed.Clock.Length == 0 ? 0 : ParseInstantClock(parsed);
+        var time = parsed.Clock.Length == 0 ? 0 : ParseISOClockNanoseconds(parsed);
         var offsetMode = ReadOptions("reject");
         var days = ISODaysFromEpoch(date);
         var zoneOffset = zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);

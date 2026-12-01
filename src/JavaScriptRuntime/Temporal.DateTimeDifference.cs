@@ -21,11 +21,7 @@ public static partial class Temporal
         object? suppliedOptions, bool since)
     {
         var zoned = from.Kind == "ZonedDateTime";
-        var options = GetTemporalOptions(suppliedOptions);
-        var largestName = GetTemporalUnitOption(options, "largestUnit");
-        var increment = (long)GetTemporalRoundingIncrement(options);
-        var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
-        var smallestName = GetTemporalUnitOption(options, "smallestUnit");
+        var (largestName, increment, mode, smallestName) = ReadTemporalDifferenceOptions(suppliedOptions);
         var smallest = smallestName is null ? DateTimeNanosecondUnit : ParseDateTimeDifferenceUnit(smallestName);
         var largest = largestName is null or "auto" ? System.Math.Min(zoned ? DateTimeClockStart : DateTimeDayUnit, smallest)
             : ParseDateTimeDifferenceUnit(largestName);

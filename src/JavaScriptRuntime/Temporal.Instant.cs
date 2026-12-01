@@ -39,25 +39,9 @@ public static partial class Temporal
         {
             throw new RangeError("Temporal.Instant requires a date, time and UTC offset");
         }
-        var time = ParseInstantClock(parsed);
+        var time = ParseISOClockNanoseconds(parsed);
         return new TemporalInstant(new BigInteger(ISODaysFromEpoch(date)) * NanosecondsPerDay
             + time - ParseInstantOffset(parsed.Offset));
-    }
-
-    private static long ParseInstantClock(ISODateTime parsed)
-    {
-        var clock = parsed.Clock;
-        var hour = int.Parse(clock[..2], CultureInfo.InvariantCulture);
-        var minute = clock.Length >= 4 ? int.Parse(clock.Substring(2, 2), CultureInfo.InvariantCulture) : 0;
-        var second = clock.Length >= 6 ? int.Parse(clock.Substring(4, 2), CultureInfo.InvariantCulture) : 0;
-        if (hour > 23 || minute > 59 || second > 60)
-        {
-            throw new RangeError("Invalid Temporal.Instant time");
-        }
-        var fraction = parsed.Fraction.Length == 0 ? 0
-            : int.Parse(parsed.Fraction[1..].PadRight(9, '0'), CultureInfo.InvariantCulture);
-        return hour * TimeUnitLength(TimeUnit.Hour) + minute * TimeUnitLength(TimeUnit.Minute)
-            + System.Math.Min(second, 59) * TimeUnitLength(TimeUnit.Second) + fraction;
     }
 
     private static long ParseInstantOffset(string offset)
@@ -125,21 +109,7 @@ public static partial class Temporal
     private static TemporalInstant RoundInstant(object? receiver, object? roundTo)
     {
         var instant = RequireInstant(receiver);
-        if (roundTo is null)
-        {
-            throw new TypeError("Temporal.Instant.round requires an argument");
-        }
-        object? options;
-        if (roundTo is string text)
-        {
-            options = new JsObject();
-            PrototypeChain.SetPrototype(options, JsNull.Null);
-            ObjectRuntime.SetProperty(options, "smallestUnit", text);
-        }
-        else
-        {
-            options = GetTemporalOptions(roundTo);
-        }
+        var options = GetTemporalRoundOptions(roundTo, "Instant");
         var increment = GetTemporalRoundingIncrement(options);
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.HalfExpand);
         var unit = GetTimeUnit(GetTemporalUnitOption(options, "smallestUnit"), true);
@@ -187,35 +157,10 @@ public static partial class Temporal
         var precision = ToSecondsStringPrecisionRecord(unit, digits);
         var rounded = RoundInstantNanoseconds(instant.EpochNanoseconds, precision.NanosecondIncrement, mode);
         _ = new TemporalInstant(rounded);
-        var local = rounded + offsetMinutes * TimeUnitLength(TimeUnit.Minute);
-        var days = FloorDivide(local, NanosecondsPerDay);
-        var time = (long)(local - days * NanosecondsPerDay);
-        var date = ISODateFromEpochDays((long)days);
-        var year = date.Year is >= 0 and <= 9999
-            ? date.Year.ToString("D4", CultureInfo.InvariantCulture)
-            : (date.Year < 0 ? "-" : "+") + System.Math.Abs(date.Year).ToString("D6", CultureInfo.InvariantCulture);
-        var result = year + "-" + date.Month.ToString("D2", CultureInfo.InvariantCulture)
-            + "-" + date.Day.ToString("D2", CultureInfo.InvariantCulture)
-            + "T" + (time / TimeUnitLength(TimeUnit.Hour)).ToString("D2", CultureInfo.InvariantCulture)
-            + ":" + (time / TimeUnitLength(TimeUnit.Minute) % 60).ToString("D2", CultureInfo.InvariantCulture);
-        if (unit != TimeUnit.Minute)
-        {
-            result += ":" + (time / TimeUnitLength(TimeUnit.Second) % 60).ToString("D2", CultureInfo.InvariantCulture);
-            var fraction = (time % TimeUnitLength(TimeUnit.Second)).ToString("D9", CultureInfo.InvariantCulture);
-            fraction = precision.Digits >= 0 ? fraction[..precision.Digits] : fraction.TrimEnd('0');
-            if (fraction.Length != 0)
-            {
-                result += "." + fraction;
-            }
-        }
-        if (zone is null)
-        {
-            return result + "Z";
-        }
-        var magnitude = System.Math.Abs(offsetMinutes);
-        return result + (offsetMinutes < 0 ? "-" : "+")
-            + (magnitude / 60).ToString("D2", CultureInfo.InvariantCulture)
-            + ":" + (magnitude % 60).ToString("D2", CultureInfo.InvariantCulture);
+        var (days, time) = SplitEpochAtOffset(rounded, offsetMinutes);
+        var date = ISODateFromEpochDays(days);
+        var result = FormatISODate(date.Year, date.Month, date.Day) + "T" + FormatTimeOfDay(time, precision);
+        return result + (zone is null ? "Z" : FormatOffsetTimeZoneIdentifier(offsetMinutes));
     }
 
     private static int GetInstantTimeZoneOffsetMinutes(object value)
@@ -237,7 +182,7 @@ public static partial class Temporal
         var parsed = ParseISODateTime(identifier, allowDateOnly: true);
         if (parsed.Clock.Length != 0)
         {
-            _ = ParseInstantClock(parsed);
+            _ = ParseISOClockNanoseconds(parsed);
         }
         var zone = parsed.Annotations.TimeZone ?? parsed.Offset;
         if (zone.Equals("UTC", StringComparison.OrdinalIgnoreCase)

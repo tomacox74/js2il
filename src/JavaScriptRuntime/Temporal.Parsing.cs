@@ -54,6 +54,22 @@ public static partial class Temporal
             match.Groups["prefix"].Length != 0, annotations);
     }
 
+    private static long ParseISOClockNanoseconds(ISODateTime parsed, string invalidTimeMessage = "Invalid Temporal.Instant time")
+    {
+        var clock = parsed.Clock;
+        var hour = int.Parse(clock[..2], CultureInfo.InvariantCulture);
+        var minute = clock.Length >= 4 ? int.Parse(clock.Substring(2, 2), CultureInfo.InvariantCulture) : 0;
+        var second = clock.Length >= 6 ? int.Parse(clock.Substring(4, 2), CultureInfo.InvariantCulture) : 0;
+        if (hour > 23 || minute > 59 || second > 60)
+        {
+            throw new RangeError(invalidTimeMessage);
+        }
+        var fraction = parsed.Fraction.Length == 0 ? 0
+            : int.Parse(parsed.Fraction[1..].PadRight(9, '0'), CultureInfo.InvariantCulture);
+        return hour * TimeUnitLength(TimeUnit.Hour) + minute * TimeUnitLength(TimeUnit.Minute)
+            + System.Math.Min(second, 59) * TimeUnitLength(TimeUnit.Second) + fraction;
+    }
+
     private static ISODate ParseISODate(string date)
     {
         var match = DateStringPattern().Match(date);

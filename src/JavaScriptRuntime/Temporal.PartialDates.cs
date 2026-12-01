@@ -177,11 +177,7 @@ public static partial class Temporal
         object? suppliedOptions, RuntimeIntrinsics intrinsics, bool since)
     {
         var to = ToTemporalPartialDate(other, null, YearMonthKind, intrinsics);
-        var options = GetTemporalOptions(suppliedOptions);
-        var largestName = GetTemporalUnitOption(options, "largestUnit");
-        var increment = (long)GetTemporalRoundingIncrement(options);
-        var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
-        var smallestName = GetTemporalUnitOption(options, "smallestUnit");
+        var (largestName, increment, mode, smallestName) = ReadTemporalDifferenceOptions(suppliedOptions);
         var largest = largestName is null or "auto" ? DateUnit.Year : ParseDateUnit(largestName);
         var smallest = smallestName is null ? DateUnit.Month : ParseDateUnit(smallestName);
         if (smallest > DateUnit.Month || largest > smallest)

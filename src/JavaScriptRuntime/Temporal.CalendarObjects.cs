@@ -269,7 +269,7 @@ public static partial class Temporal
             var parsed = ParseISODateTime(text, allowDateOnly: true);
             date = ValidateParsedDateTime(parsed, allowUtc: false);
             ValidateCalendarIdentifier(parsed.Annotations.Calendar);
-            time = parsed.Clock.Length == 0 ? 0 : ParseInstantClock(parsed);
+            time = parsed.Clock.Length == 0 ? 0 : ParseISOClockNanoseconds(parsed);
             GetRejectOverflow(GetTemporalOptions(options));
         }
         return CreatePlainDateTime(date, ISODaysFromEpoch(date), time, intrinsics);
@@ -366,22 +366,7 @@ public static partial class Temporal
 
     private static long RoundFixedCivilTime(TemporalCalendarObject value, object? roundTo)
     {
-        if (roundTo is null)
-        {
-            throw new TypeError("Temporal." + value.Kind + ".round requires an argument");
-        }
-        object? options;
-        if (roundTo is string unitName)
-        {
-            options = new JsObject();
-            PrototypeChain.SetPrototype(options, JsNull.Null);
-            ObjectRuntime.SetProperty(options, "smallestUnit", unitName);
-        }
-        else
-        {
-            options = GetTemporalOptions(roundTo);
-        }
-
+        var options = GetTemporalRoundOptions(roundTo, value.Kind);
         var increment = GetTemporalRoundingIncrement(options);
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.HalfExpand);
         var unit = GetTemporalUnitOption(options, "smallestUnit");
@@ -445,10 +430,7 @@ public static partial class Temporal
         if (value.Kind == "ZonedDateTime")
         {
             var rounded = RoundInstantNanoseconds(value.EpochNanoseconds, precision.NanosecondIncrement, mode);
-            var local = rounded + value.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
-            var days = FloorDivide(local, NanosecondsPerDay);
-            epochDays = (long)days;
-            time = (long)(local - days * NanosecondsPerDay);
+            (epochDays, time) = SplitEpochAtOffset(rounded, value.OffsetMinutes);
         }
         else
         {
@@ -562,10 +544,9 @@ public static partial class Temporal
                 }
                 (timeZoneId, offsetMinutes) = ParseZonedDateTimeTimeZone(zone);
                 ValidateCalendarIdentifier(arguments.GetArgument(2));
-                var local = epochNanoseconds + offsetMinutes * TimeUnitLength(TimeUnit.Minute);
-                var days = FloorDivide(local, NanosecondsPerDay);
-                date = ISODateFromEpochDays((long)days);
-                clock = (long)(local - days * NanosecondsPerDay);
+                var (days, time) = SplitEpochAtOffset(epochNanoseconds, offsetMinutes);
+                date = ISODateFromEpochDays(days);
+                clock = time;
             }
             else if (kind == "PlainMonthDay")
             {
