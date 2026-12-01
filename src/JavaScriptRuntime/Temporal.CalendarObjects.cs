@@ -111,6 +111,36 @@ public static partial class Temporal
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "equals",
                         (BuiltinFunction1)((receiver, other) => CompareDateTimes(
                             Require(receiver), ToTemporalDateTime(other, null, intrinsics)) == 0), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "add",
+                        (BuiltinFunction2)((receiver, duration, options) => AddPlainDateTime(
+                            Require(receiver), duration, options, intrinsics, subtract: false)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "subtract",
+                        (BuiltinFunction2)((receiver, duration, options) => AddPlainDateTime(
+                            Require(receiver), duration, options, intrinsics, subtract: true)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "round",
+                        (BuiltinFunction1)((receiver, options) => RoundPlainDateTime(Require(receiver), options, intrinsics)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "withPlainTime",
+                        (BuiltinFunction1)((receiver, time) =>
+                        {
+                            var value = Require(receiver);
+                            var clock = time is null ? 0 : ToTemporalTime(time).Nanoseconds;
+                            return CreatePlainDateTime(GetEpochDays(value), clock, intrinsics);
+                        }), 0d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "withCalendar",
+                        (BuiltinFunction1)((receiver, calendar) =>
+                        {
+                            var value = Require(receiver);
+                            ToCalendarIdentifier(calendar);
+                            return CreatePlainDateTime(GetEpochDays(value), value.Time.Nanoseconds, intrinsics);
+                        }), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainDate",
+                        (BuiltinFunction0)(receiver =>
+                        {
+                            var value = Require(receiver);
+                            return new TemporalPlainDate(value.Year, value.Month, value.Day);
+                        }), 0d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainTime",
+                        (BuiltinFunction0)(receiver => new TemporalPlainTime(Require(receiver).Time.Nanoseconds)), 0d);
                 }
                 if (kind == "ZonedDateTime")
                 {
@@ -184,14 +214,81 @@ public static partial class Temporal
             time = parsed.Clock.Length == 0 ? 0 : ParseInstantClock(parsed);
             GetRejectOverflow(GetTemporalOptions(options));
         }
-        if (!ISODateTimeWithinLimits(ISODaysFromEpoch(date), time))
+        return CreatePlainDateTime(date, ISODaysFromEpoch(date), time, intrinsics);
+    }
+
+    private static TemporalCalendarObject CreatePlainDateTime(long epochDays, long time, RuntimeIntrinsics intrinsics)
+        => CreatePlainDateTime(ISODateFromEpochDays(epochDays), epochDays, time, intrinsics);
+
+    private static TemporalCalendarObject CreatePlainDateTime(ISODate date, long epochDays, long time, RuntimeIntrinsics intrinsics)
+    {
+        if (!ISODateTimeWithinLimits(epochDays, time))
         {
             throw new RangeError("Temporal.PlainDateTime is outside its valid range");
         }
-        var result = new TemporalCalendarObject("PlainDateTime", date.Year, date.Month, date.Day,
-            time, default, null, 0);
+        var result = new TemporalCalendarObject("PlainDateTime", date.Year, date.Month, date.Day, time, default, null, 0);
         PrototypeChain.SetPrototype(result, GetCalendarObjectPrototype(intrinsics, "PlainDateTime"));
         return result;
+    }
+
+    private static TemporalCalendarObject AddPlainDateTime(TemporalCalendarObject value, object? item, object? options,
+        RuntimeIntrinsics intrinsics, bool subtract)
+    {
+        var duration = ToTemporalDuration(item);
+        var reject = GetRejectOverflow(GetTemporalOptions(options));
+        var sign = subtract ? -1 : 1;
+        // Floor division balances negative time across the previous midnight.
+        var total = value.Time.Nanoseconds + sign * duration.TimeNanoseconds;
+        var carry = FloorDivide(total, NanosecondsPerDay);
+        var time = (long)(total - carry * NanosecondsPerDay);
+        var days = AddISOCivilDuration(new ISODate(value.Year, value.Month, value.Day), duration, sign, carry, reject);
+        if (days < -100_000_001 || days > 100_000_000)
+        {
+            throw new RangeError("Temporal date-time arithmetic is outside its valid range");
+        }
+        return CreatePlainDateTime((long)days, time, intrinsics);
+    }
+
+    private static TemporalCalendarObject RoundPlainDateTime(TemporalCalendarObject value, object? roundTo, RuntimeIntrinsics intrinsics)
+    {
+        if (roundTo is null)
+        {
+            throw new TypeError("Temporal.PlainDateTime.round requires an argument");
+        }
+        object? options;
+        if (roundTo is string unitName)
+        {
+            options = new JsObject();
+            PrototypeChain.SetPrototype(options, JsNull.Null);
+            ObjectRuntime.SetProperty(options, "smallestUnit", unitName);
+        }
+        else
+        {
+            options = GetTemporalOptions(roundTo);
+        }
+
+        var increment = GetTemporalRoundingIncrement(options);
+        var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.HalfExpand);
+        var unit = GetTemporalUnitOption(options, "smallestUnit");
+        long nanoseconds;
+        if (unit is "day" or "days")
+        {
+            if (increment != 1)
+            {
+                throw new RangeError("Temporal day rounding increment must be 1");
+            }
+            nanoseconds = NanosecondsPerDay;
+        }
+        else
+        {
+            var timeUnit = GetTimeUnit(unit, true);
+            ValidateTimeRoundingIncrement(increment, timeUnit, false);
+            nanoseconds = (long)increment * TimeUnitLength(timeUnit);
+        }
+
+        var rounded = (long)RoundTimeDuration(value.Time.Nanoseconds, nanoseconds, mode);
+        var days = ISODaysFromEpoch(new ISODate(value.Year, value.Month, value.Day)) + rounded / NanosecondsPerDay;
+        return CreatePlainDateTime(days, rounded % NanosecondsPerDay, intrinsics);
     }
 
     private static string FormatCalendarObject(TemporalCalendarObject value, object? suppliedOptions)

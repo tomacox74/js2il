@@ -78,6 +78,10 @@ public static partial class Temporal
                     (BuiltinFunction2)(static (receiver, duration, options) => AddPlainDate(receiver, duration, options, false)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "subtract",
                     (BuiltinFunction2)(static (receiver, duration, options) => AddPlainDate(receiver, duration, options, true)), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "since",
+                    (BuiltinFunction2)(static (receiver, other, options) => DifferencePlainDate(receiver, other, options, true)), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
+                    (BuiltinFunction2)(static (receiver, other, options) => DifferencePlainDate(receiver, other, options, false)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toString",
                     (BuiltinFunction1)(static (receiver, options) => FormatPlainDate(RequirePlainDate(receiver), options)), 0d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toJSON",
@@ -316,6 +320,18 @@ public static partial class Temporal
         var duration = ToTemporalDuration(value);
         var reject = GetRejectOverflow(GetTemporalOptions(options));
         var sign = subtract ? -1 : 1;
+        var days = AddISOCivilDuration(new ISODate(date.Year, date.Month, date.Day), duration, sign,
+            sign * duration.TimeNanoseconds / NanosecondsPerDay, reject);
+        if (days < -100_000_001 || days > 100_000_000)
+        {
+            throw new RangeError("Temporal date arithmetic is outside its valid range");
+        }
+        var result = ISODateFromEpochDays((long)days);
+        return new TemporalPlainDate(result.Year, result.Month, result.Day);
+    }
+
+    private static BigInteger AddISOCivilDuration(ISODate date, TemporalDuration duration, int sign, BigInteger carryDays, bool reject)
+    {
         var year = new BigInteger(date.Year) + sign * new BigInteger(duration.Fields[0]);
         var month = new BigInteger(date.Month - 1) + sign * new BigInteger(duration.Fields[1]);
         var yearDelta = FloorDivide(month, 12);
@@ -334,17 +350,8 @@ public static partial class Temporal
             throw new RangeError("Temporal date arithmetic overflows the target month");
         }
         day = System.Math.Min(day, maximum);
-        // Time is balanced into whole days, truncating towards zero, before
-        // calendar arithmetic. BigInteger preserves duration precision.
-        var days = new BigInteger(ISODaysFromEpoch(new ISODate(y, m, day)))
-            + sign * (new BigInteger(duration.Fields[2]) * 7
-                + new BigInteger(duration.Fields[3]) + duration.TimeNanoseconds / NanosecondsPerDay);
-        if (days < -100_000_001 || days > 100_000_000)
-        {
-            throw new RangeError("Temporal date arithmetic is outside its valid range");
-        }
-        var result = ISODateFromEpochDays((long)days);
-        return new TemporalPlainDate(result.Year, result.Month, result.Day);
+        return ISODaysFromEpoch(new ISODate(y, m, day)) + carryDays
+            + sign * (new BigInteger(duration.Fields[2]) * 7 + new BigInteger(duration.Fields[3]));
     }
 
     private static string FormatPlainDate(TemporalPlainDate date, object? suppliedOptions)

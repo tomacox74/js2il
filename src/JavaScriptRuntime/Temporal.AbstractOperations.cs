@@ -170,26 +170,31 @@ public static partial class Temporal
     {
         var magnitude = BigInteger.Abs(nanoseconds);
         var quotient = BigInteger.DivRem(magnitude, increment, out var remainder);
-        var comparison = (remainder * 2).CompareTo(increment);
-        var increase = mode switch
-        {
-            TemporalRoundingMode.Ceil => nanoseconds.Sign > 0 && !remainder.IsZero,
-            TemporalRoundingMode.Floor => nanoseconds.Sign < 0 && !remainder.IsZero,
-            TemporalRoundingMode.Expand => !remainder.IsZero,
-            TemporalRoundingMode.Trunc => false,
-            TemporalRoundingMode.HalfCeil => comparison > 0 || comparison == 0 && nanoseconds.Sign > 0,
-            TemporalRoundingMode.HalfFloor => comparison > 0 || comparison == 0 && nanoseconds.Sign < 0,
-            TemporalRoundingMode.HalfExpand => comparison >= 0,
-            TemporalRoundingMode.HalfTrunc => comparison > 0,
-            TemporalRoundingMode.HalfEven => comparison > 0 || comparison == 0 && !quotient.IsEven,
-            _ => throw new ArgumentOutOfRangeException(nameof(mode))
-        };
+        var increase = ShouldRoundAwayFromZero(nanoseconds.Sign, quotient.IsEven, remainder, increment, mode);
         var rounded = (quotient + (increase ? 1 : 0)) * increment * nanoseconds.Sign;
         if (BigInteger.Abs(rounded) >= (BigInteger.One << 53) * TimeUnitLength(TimeUnit.Second))
         {
             throw new RangeError("Temporal rounded time duration exceeds its limit");
         }
         return rounded;
+    }
+
+    private static bool ShouldRoundAwayFromZero(int sign, bool even, BigInteger remainder, BigInteger interval, TemporalRoundingMode mode)
+    {
+        var comparison = (remainder * 2).CompareTo(interval);
+        return mode switch
+        {
+            TemporalRoundingMode.Ceil => sign > 0 && !remainder.IsZero,
+            TemporalRoundingMode.Floor => sign < 0 && !remainder.IsZero,
+            TemporalRoundingMode.Expand => !remainder.IsZero,
+            TemporalRoundingMode.Trunc => false,
+            TemporalRoundingMode.HalfCeil => comparison > 0 || comparison == 0 && sign > 0,
+            TemporalRoundingMode.HalfFloor => comparison > 0 || comparison == 0 && sign < 0,
+            TemporalRoundingMode.HalfExpand => comparison >= 0,
+            TemporalRoundingMode.HalfTrunc => comparison > 0,
+            TemporalRoundingMode.HalfEven => comparison > 0 || comparison == 0 && !even,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
     }
 
     private static double GetTemporalRoundingIncrement(object? options)

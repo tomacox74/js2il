@@ -6,6 +6,10 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: verify 500 more pinned Temporal cases. Implement ISO PlainDate
+  differences and PlainDateTime arithmetic, rounding, date/time projections,
+  and calendar/time replacement. Expand UTC and fixed-offset ZonedDateTime
+  coverage.
 - test262: verify 500 additional pinned Temporal calendar cases. Add ISO week
   accessors to PlainDate and PlainDateTime, and add PlainDateTime conversion,
   comparison, equality, and ISO calendar field accessors.

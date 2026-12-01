@@ -831,6 +831,20 @@ TemporalHelpers.checkSubclassingIgnoredStatic(Temporal.Duration, "from", ["PT3H"
     TemporalHelpers.assertDuration(result, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0);
 });
 
+const equalityProbeDateTime = new Temporal.PlainDateTime(2000, 5, 2, 12, 34, 56);
+TemporalHelpers.assertPlainDateTimesEqual(equalityProbeDateTime, Temporal.PlainDateTime.from("2000-05-02T12:34:56"));
+assert.throws(assert.AssertionError, function() {
+    TemporalHelpers.assertPlainDateTimesEqual(equalityProbeDateTime, Temporal.PlainDateTime.from("2000-05-02T12:34:57"));
+});
+TemporalHelpers.checkPlainDateTimeConversionFastPath(function(value) {
+    TemporalHelpers.assertPlainDate(Temporal.PlainDate.from(value), 2000, 5, "M05", 2);
+});
+assert.throws(assert.AssertionError, function() {
+    TemporalHelpers.checkPlainDateTimeConversionFastPath(function(value) {
+        assert.sameValue(Number(value.month), 5);
+    });
+});
+
 assert.sameValue(TemporalHelpers.assertInstantsEqual.name, "assertInstantsEqual");
 assert.sameValue(TemporalHelpers.assertInstantsEqual.length, 2);
 const nativeInstant = new Temporal.Instant(-1500000000n);
