@@ -888,10 +888,10 @@ TemporalHelpers.checkToTemporalPlainDateTimeFastPath(function(date) {
 assert.throws(assert.AssertionError, function() {
     TemporalHelpers.checkToTemporalPlainDateTimeFastPath(function(date) { return date.year; });
 });
-const nativeZoned = new Temporal.ZonedDateTime(0n, "+01:30");
-TemporalHelpers.assertZonedDateTimesEqual(nativeZoned, new Temporal.ZonedDateTime(0n, "+0130"));
+const zonedForEquality = new Temporal.ZonedDateTime(0n, "+01:30");
+TemporalHelpers.assertZonedDateTimesEqual(zonedForEquality, new Temporal.ZonedDateTime(0n, "+0130"));
 assert.throws(assert.AssertionError, () => {
-    TemporalHelpers.assertZonedDateTimesEqual(nativeZoned, new Temporal.ZonedDateTime(0n, "UTC"));
+    TemporalHelpers.assertZonedDateTimesEqual(zonedForEquality, new Temporal.ZonedDateTime(0n, "UTC"));
 });
 assert.sameValue(TemporalHelpers.assertInstantsEqual.length, 2);
 const nativeInstant = new Temporal.Instant(-1500000000n);
