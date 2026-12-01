@@ -36,11 +36,7 @@ public static partial class Temporal
     {
         var from = RequirePlainDate(receiver);
         var to = ToTemporalDate(other);
-        var options = GetTemporalOptions(suppliedOptions);
-        var largestName = GetTemporalUnitOption(options, "largestUnit");
-        var increment = (long)GetTemporalRoundingIncrement(options);
-        var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
-        var smallestName = GetTemporalUnitOption(options, "smallestUnit");
+        var (largestName, increment, mode, smallestName) = ReadTemporalDifferenceOptions(suppliedOptions);
         // Unit-group and pair checks follow all four observable option reads.
         var smallest = smallestName is null ? DateUnit.Day : ParseDateUnit(smallestName);
         var largest = largestName is null or "auto" ? smallest : ParseDateUnit(largestName);

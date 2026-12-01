@@ -21,11 +21,7 @@ public static partial class Temporal
         object? suppliedOptions, bool since)
     {
         var zoned = from.Kind == "ZonedDateTime";
-        var options = GetTemporalOptions(suppliedOptions);
-        var largestName = GetTemporalUnitOption(options, "largestUnit");
-        var increment = (long)GetTemporalRoundingIncrement(options);
-        var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
-        var smallestName = GetTemporalUnitOption(options, "smallestUnit");
+        var (largestName, increment, mode, smallestName) = ReadTemporalDifferenceOptions(suppliedOptions);
         var smallest = smallestName is null ? DateTimeNanosecondUnit : ParseDateTimeDifferenceUnit(smallestName);
         var largest = largestName is null or "auto" ? System.Math.Min(zoned ? DateTimeClockStart : DateTimeDayUnit, smallest)
             : ParseDateTimeDifferenceUnit(largestName);
@@ -62,6 +58,12 @@ public static partial class Temporal
         {
             return new TemporalDuration(fields);
         }
+        if (!zoned && largest == DateTimeDayUnit && smallest == DateTimeDayUnit)
+        {
+            var rounded = RoundTimeDuration(direction * difference, new BigInteger(increment) * NanosecondsPerDay, mode);
+            fields[DateTimeDayUnit] = Number.ConvertBigIntegerToDouble(rounded / NanosecondsPerDay);
+            return new TemporalDuration(fields);
+        }
 
         ISODateDifference DatePart(BigInteger delta)
             => DifferenceISODates(originDate, ISODateFromEpochDays(originDays + (long)(delta / NanosecondsPerDay)),
@@ -75,7 +77,12 @@ public static partial class Temporal
             {
                 throw new RangeError("Temporal rounding anchor is outside the valid date-time range");
             }
-            return new BigInteger(days - originDays) * NanosecondsPerDay;
+            var delta = new BigInteger(days - originDays) * NanosecondsPerDay;
+            if (zoned)
+            {
+                TemporalInstant.ValidateNanoseconds(from.EpochNanoseconds + delta);
+            }
+            return delta;
         }
 
         var datePart = largest <= DateTimeDayUnit ? DatePart(difference) : default;
@@ -88,14 +95,14 @@ public static partial class Temporal
             if (unit != DateUnit.Day || difference != lowerAnchor)
             {
                 var upper = datePart.At(unit, toward + increment * sign);
-                var upperAnchor = unit == DateUnit.Day ? Anchor(upper) : RoundingAnchor(upper);
+                var upperAnchor = unit == DateUnit.Day && !zoned ? Anchor(upper) : RoundingAnchor(upper);
                 if ((difference - upperAnchor).Sign == sign)
                 {
                     toward += increment * sign;
                     lower = upper;
                     lowerAnchor = upperAnchor;
                     upper = datePart.At(unit, toward + increment * sign);
-                    upperAnchor = unit == DateUnit.Day ? Anchor(upper) : RoundingAnchor(upper);
+                    upperAnchor = unit == DateUnit.Day && !zoned ? Anchor(upper) : RoundingAnchor(upper);
                 }
                 if (difference == upperAnchor || ShouldRoundAwayFromZero(sign * direction, toward / increment % 2 == 0,
                     BigInteger.Abs(difference - lowerAnchor), BigInteger.Abs(upperAnchor - lowerAnchor), mode))
@@ -130,6 +137,10 @@ public static partial class Temporal
             var quantum = increment * TimeUnitLength((TimeUnit)(smallest - DateTimeClockStart));
             // Zoned rounding treats the calendar part and the clock remainder separately.
             var anchor = zoned && largest <= DateTimeDayUnit ? Anchor(datePart) : BigInteger.Zero;
+            if (zoned && largest <= DateTimeDayUnit && (smallest != DateTimeNanosecondUnit || increment != 1))
+            {
+                ValidateZonedTimeRoundingDay(from.EpochNanoseconds + anchor, sign);
+            }
             difference = anchor + direction * RoundTimeDuration(direction * (difference - anchor), quantum, mode);
             if (largest <= DateTimeDayUnit)
             {

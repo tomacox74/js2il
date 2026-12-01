@@ -15,6 +15,7 @@ public static partial class Temporal
         using var _ = PropertyDescriptorStore.BeginIntrinsicInitialization();
         PrototypeChain.SetPrototype(value, intrinsics.ObjectPrototype);
         GlobalThis.DefineIntrinsicToStringTagProperty(value, "Temporal");
+        ConfigureNow(value, intrinsics);
         GlobalThis.DefineIntrinsicDataProperty(value, "Instant", GetInstantConstructor(intrinsics));
         GlobalThis.DefineIntrinsicDataProperty(value, "PlainTime", GetPlainTimeConstructor(intrinsics));
         GlobalThis.DefineIntrinsicDataProperty(value, "Duration", GetDurationConstructor(intrinsics));
@@ -92,6 +93,9 @@ public static partial class Temporal
                     (BuiltinFunction2)(static (receiver, other, options) => DifferenceInstant(receiver, other, options, false)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "round",
                     (BuiltinFunction1)(static (receiver, options) => RoundInstant(receiver, options)), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "toZonedDateTimeISO",
+                    (BuiltinFunction1)((receiver, zone) =>
+                        CreateZonedDateTime(RequireInstant(receiver).EpochNanoseconds, ToFixedTimeZone(zone), intrinsics)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toString",
                     (BuiltinFunction1)(static (receiver, options) => FormatInstant(RequireInstant(receiver), options)), 0d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toJSON",
@@ -131,11 +135,16 @@ public sealed class TemporalInstant : JsObject
 
     internal TemporalInstant(BigInteger nanoseconds)
     {
+        ValidateNanoseconds(nanoseconds);
+        EpochNanoseconds = nanoseconds;
+        PrototypeChain.InitializePrototype(this, Temporal.GetInstantPrototype(RuntimeIntrinsics.Current));
+    }
+
+    internal static void ValidateNanoseconds(BigInteger nanoseconds)
+    {
         if (BigInteger.Abs(nanoseconds) > new BigInteger(8_640_000_000_000_000L) * 1_000_000)
         {
             throw new RangeError("Temporal.Instant is outside the supported range");
         }
-        EpochNanoseconds = nanoseconds;
-        PrototypeChain.InitializePrototype(this, Temporal.GetInstantPrototype(RuntimeIntrinsics.Current));
     }
 }

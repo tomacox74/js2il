@@ -893,8 +893,23 @@ TemporalHelpers.assertZonedDateTimesEqual(zonedForEquality, new Temporal.ZonedDa
 assert.throws(assert.AssertionError, () => {
     TemporalHelpers.assertZonedDateTimesEqual(zonedForEquality, new Temporal.ZonedDateTime(0n, "UTC"));
 });
+TemporalHelpers.checkPluralUnitsAccepted(unit => zonedForEquality.round(unit), ["hour", "minute"]);
+assert.throws(assert.AssertionError, () => {
+    TemporalHelpers.checkPluralUnitsAccepted(unit =>
+        new Temporal.ZonedDateTime(unit === "second" ? 0n : 1n, "UTC"), ["second"]);
+});
 assert.sameValue(TemporalHelpers.assertInstantsEqual.length, 2);
 const nativeInstant = new Temporal.Instant(-1500000000n);
+TemporalHelpers.checkToTemporalInstantFastPath(zoned => {
+    assert.sameValue(Temporal.Instant.from(zoned).epochNanoseconds, 1000000000987654321n);
+});
+assert.throws(assert.AssertionError, () => {
+    TemporalHelpers.checkToTemporalInstantFastPath(zoned => zoned.toString());
+});
+TemporalHelpers.assertDateDuration(new Temporal.Duration(1, 0, 0, 2), 1, 0, 0, 2);
+assert.throws(assert.AssertionError, () => {
+    TemporalHelpers.assertDateDuration(new Temporal.Duration(1, 0, 0, 2, 1), 1, 0, 0, 2);
+});
 TemporalHelpers.assertInstantsEqual(nativeInstant, Temporal.Instant.from("1969-12-31T23:59:58.5Z"));
 assert.throws(assert.AssertionError, function() {
     TemporalHelpers.assertInstantsEqual(nativeInstant, new Temporal.Instant(0n));

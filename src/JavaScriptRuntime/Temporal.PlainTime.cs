@@ -206,12 +206,11 @@ public static partial class Temporal
     private static TemporalPlainTime WithTime(object? receiver, object? item, object? options)
     {
         var time = RequirePlainTime(receiver);
-        if (TypeUtilities.IsPrimitive(item) || item is TemporalPlainTime
-            || ObjectRuntime.GetItem(item!, "calendar") is not null
-            || ObjectRuntime.GetItem(item!, "timeZone") is not null)
+        if (TypeUtilities.IsPrimitive(item))
         {
             throw new TypeError("Temporal.PlainTime.with requires a partial time object");
         }
+        RejectCalendarAndTimeZone(item!);
         var fields = ReadTimeFields(item!, time);
         var reject = GetRejectOverflow(GetTemporalOptions(options));
         return new TemporalPlainTime(RegulateTime(fields, reject));
@@ -241,39 +240,11 @@ public static partial class Temporal
     private static TemporalPlainTime RoundPlainTime(object? receiver, object? roundTo)
     {
         var time = RequirePlainTime(receiver);
-        if (roundTo is null)
-        {
-            throw new TypeError("Temporal.PlainTime.round requires an argument");
-        }
-        object? options;
-        if (roundTo is string unitName)
-        {
-            options = new JsObject();
-            PrototypeChain.SetPrototype(options, JsNull.Null);
-            ObjectRuntime.SetProperty(options, "smallestUnit", unitName);
-        }
-        else
-        {
-            options = GetTemporalOptions(roundTo);
-        }
-        var rawIncrement = GetTemporalOption(options, "roundingIncrement");
-        var increment = rawIncrement is null ? 1d : System.Math.Floor(TypeUtilities.ToNumber(rawIncrement));
-        if (!double.IsFinite(increment) || increment < 1 || increment > 1_000_000_000)
-        {
-            throw new RangeError("Invalid Temporal rounding increment");
-        }
+        var options = GetTemporalRoundOptions(roundTo, "PlainTime");
+        var increment = GetTemporalRoundingIncrement(options);
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.HalfExpand);
         var unit = GetTimeUnit(GetTemporalOption(options, "smallestUnit"), true);
-        var maximum = unit switch
-        {
-            TimeUnit.Hour => 24,
-            TimeUnit.Minute or TimeUnit.Second => 60,
-            _ => 1000
-        };
-        if (increment >= maximum || maximum % increment != 0)
-        {
-            throw new RangeError("Temporal rounding increment must divide its unit");
-        }
+        ValidateTimeRoundingIncrement(increment, unit, wholeDay: false);
         return new TemporalPlainTime(RoundTime(time.Nanoseconds, (long)increment * TimeUnitLength(unit), mode));
     }
 
@@ -304,27 +275,14 @@ public static partial class Temporal
             throw new RangeError("Temporal.PlainTime.toString does not support hour precision");
         }
         var precision = ToSecondsStringPrecisionRecord(unit, digits);
-        digits = precision.Digits;
         var rounded = RoundTime(time.Nanoseconds, precision.NanosecondIncrement, mode);
-        var hour = rounded / TimeUnitLength(TimeUnit.Hour);
-        var minute = rounded / TimeUnitLength(TimeUnit.Minute) % 60;
-        var result = hour.ToString("D2", CultureInfo.InvariantCulture) + ":"
-            + minute.ToString("D2", CultureInfo.InvariantCulture);
-        if (unit == TimeUnit.Minute)
-        {
-            return result;
-        }
-        result += ":" + (rounded / TimeUnitLength(TimeUnit.Second) % 60).ToString("D2", CultureInfo.InvariantCulture);
-        var fraction = (rounded % TimeUnitLength(TimeUnit.Second)).ToString("D9", CultureInfo.InvariantCulture);
-        fraction = digits >= 0 ? fraction[..digits] : fraction.TrimEnd('0');
-        return fraction.Length == 0 ? result : result + "." + fraction;
+        return FormatTimeOfDay(rounded, precision);
     }
 
     private static long ParseTimeString(string text)
     {
         var parsed = ParseISODateTime(text);
         var clock = parsed.Clock;
-        var fraction = parsed.Fraction;
         var offset = parsed.Offset;
         if (offset is "Z" or "z")
         {
@@ -338,16 +296,7 @@ public static partial class Temporal
         {
             ValidateUnambiguousTime(parsed.Core, clock, offset);
         }
-        var hour = int.Parse(clock[..2], CultureInfo.InvariantCulture);
-        var minute = clock.Length >= 4 ? int.Parse(clock.Substring(2, 2), CultureInfo.InvariantCulture) : 0;
-        var second = clock.Length == 6 ? int.Parse(clock.Substring(4, 2), CultureInfo.InvariantCulture) : 0;
-        if (hour > 23 || minute > 59 || second > 60)
-        {
-            throw new RangeError("Invalid Temporal time string field");
-        }
-        var nanos = fraction.Length == 0 ? 0 : int.Parse(fraction[1..].PadRight(9, '0'), CultureInfo.InvariantCulture);
-        return hour * TimeUnitLength(TimeUnit.Hour) + minute * TimeUnitLength(TimeUnit.Minute)
-            + System.Math.Min(second, 59) * TimeUnitLength(TimeUnit.Second) + nanos;
+        return ParseISOClockNanoseconds(parsed, "Invalid Temporal time string field");
     }
 
     private static void ValidateUnambiguousTime(string core, string clock, string offset)

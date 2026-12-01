@@ -6,6 +6,9 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: verify 500 more pinned Temporal cases. Add `Temporal.Now` and
+  Instant/ZonedDateTime conversion for UTC and fixed offsets, and correct
+  rounding and conversion at Temporal's supported date and instant limits.
 - test262: verify 500 more pinned Temporal cases. Add ISO-relative Duration
   rounding, comparison and totals, plus UTC and fixed-offset ZonedDateTime
   arithmetic, field replacement and PlainDate/PlainDateTime conversion.

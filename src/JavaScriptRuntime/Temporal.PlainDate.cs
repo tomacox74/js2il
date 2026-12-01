@@ -226,7 +226,7 @@ public static partial class Temporal
         }
         if (parsed.Clock.Length != 0)
         {
-            ParseInstantClock(parsed);
+            ParseISOClockNanoseconds(parsed);
         }
         if (parsed.Offset.Length != 0 && parsed.Offset is not ("Z" or "z"))
         {
