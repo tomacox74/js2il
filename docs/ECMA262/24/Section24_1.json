@@ -253,9 +253,16 @@
         "status": "Supported",
         "specUrl": "https://tc39.es/ecma262/#sec-map-iterable",
         "testScripts": [
-          "tests/Jroc.Tests/Map/JavaScript/Map_Constructor_Iterable.js"
+          "tests/Jroc.Tests/Map/JavaScript/Map_Constructor_Iterable.js",
+          "tests/Jroc.Test262.Tests/built-ins/Map/RemainingCoreExecutionTests.cs"
         ],
-        "notes": "JavaScriptRuntime.Map accepts a single iterable argument, consumes it via the runtime iterator protocol, observes constructor adder lookup/call-order semantics, treats an own/inherited undefined @@iterator as a TypeError, and inserts each [key, value] pair in order for the covered test262 constructor cases."
+        "test262Paths": [
+          "test/built-ins/Map/iterator-close-after-set-failure.js",
+          "test/built-ins/Map/iterator-close-failure-after-set-failure.js",
+          "test/built-ins/Map/iterator-item-first-entry-returns-abrupt.js",
+          "test/built-ins/Map/iterator-item-second-entry-returns-abrupt.js"
+        ],
+        "notes": "Consumes the iterable in order, honors the constructor's adder and entry property getters, and closes the iterator when entry extraction or insertion throws. If the iterator's return method also throws, the original error is preserved."
       },
       {
         "clause": "24.1.2.2",

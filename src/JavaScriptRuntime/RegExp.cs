@@ -577,8 +577,9 @@ namespace JavaScriptRuntime
         {
             using var _ = PropertyDescriptorStore.BeginIntrinsicInitialization();
 
+            PrototypeChain.SetPrototype(prototype, Iterator.Prototype);
             DefinePrototypeMethod(prototype, "next", (BuiltinFunction0)RegExpStringIteratorPrototypeNext, 0d);
-            DefineSymbolMethod(prototype, Symbol.iterator.DebugId, (BuiltinFunction0)RegExpStringIteratorPrototypeIterator);
+            GlobalThis.DefineIntrinsicToStringTagProperty(prototype, "RegExp String Iterator");
         }
 
         private static void DefinePrototypeMethod(object target, string key, Delegate value, double length)
@@ -684,16 +685,6 @@ namespace JavaScriptRuntime
             }
 
             return iterator.Next();
-        }
-
-        private static object? RegExpStringIteratorPrototypeIterator(object? thisArgument)
-        {
-            if (thisArgument is not RegExpStringIterator iterator)
-            {
-                throw new TypeError("RegExp String Iterator.prototype[Symbol.iterator] called on incompatible receiver");
-            }
-
-            return iterator;
         }
 
         internal override PropertyDescriptorLookup GetOwnPropertyDescriptor(
@@ -1015,7 +1006,7 @@ namespace JavaScriptRuntime
             return global::System.Math.Min(global::System.Math.Floor(number), 9007199254740991d);
         }
 
-        private sealed class RegExpStringIterator : IJavaScriptIterator
+        private sealed class RegExpStringIterator : JsObject, IJavaScriptIterator
         {
             private readonly object _matcher;
             private readonly string _input;
@@ -1029,7 +1020,7 @@ namespace JavaScriptRuntime
                 _input = input;
                 _global = global;
                 _unicode = unicode;
-                PrototypeChain.SetPrototype(this, RegExpStringIteratorPrototype);
+                PrototypeChain.InitializePrototype(this, RegExpStringIteratorPrototype);
             }
 
             public bool HasReturn => false;

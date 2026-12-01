@@ -11,9 +11,9 @@ Coverage for the current development branch. Counts and percentages are per stan
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
 | Annex B | 60 | 0 | 1,026 | 1,086 | **5.52%** |
-| Built-in objects and APIs | 23,073 | 37 | 402 | 23,512 | **98.13%** |
-| Language syntax and semantics | 22,576 | 626 | 441 | 23,643 | **95.49%** |
-| **Total** | 45,709 | 663 | 1,869 | 48,241 | **94.75%** |
+| Built-in objects and APIs | 23,215 | 47 | 250 | 23,512 | **98.74%** |
+| Language syntax and semantics | 22,576 | 973 | 94 | 23,643 | **95.49%** |
+| **Total** | 45,851 | 1,020 | 1,370 | 48,241 | **95.05%** |
 
 ## Language Areas
 
@@ -26,7 +26,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `computed-property-names` | 48 | 0 | 0 | 48 | **100.00%** |
 | `destructuring` | 19 | 0 | 0 | 19 | **100.00%** |
 | `directive-prologue` | 55 | 0 | 7 | 62 | **88.71%** |
-| `eval-code` | 0 | 0 | 347 | 347 | **0.00%** |
+| `eval-code` | 0 | 347 | 0 | 347 | **0.00%** |
 | `export` | 3 | 0 | 0 | 3 | **100.00%** |
 | `expressions` | 10,787 | 248 | 3 | 11,038 | **97.73%** |
 | `function-code` | 204 | 13 | 0 | 217 | **94.01%** |
@@ -163,7 +163,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `AbstractModuleSource` | 0 | 0 | 8 | 8 | **0.00%** |
 | `AggregateError` | 25 | 0 | 0 | 25 | **100.00%** |
 | `Array` | 3,081 | 0 | 0 | 3,081 | **100.00%** |
-| `ArrayBuffer` | 195 | 0 | 1 | 196 | **99.49%** |
+| `ArrayBuffer` | 196 | 0 | 0 | 196 | **100.00%** |
 | `ArrayIteratorPrototype` | 27 | 0 | 0 | 27 | **100.00%** |
 | `AsyncDisposableStack` | 104 | 0 | 0 | 104 | **100.00%** |
 | `AsyncFromSyncIteratorPrototype` | 38 | 0 | 0 | 38 | **100.00%** |
@@ -171,10 +171,10 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `AsyncGeneratorFunction` | 21 | 0 | 2 | 23 | **91.30%** |
 | `AsyncGeneratorPrototype` | 48 | 0 | 0 | 48 | **100.00%** |
 | `AsyncIteratorPrototype` | 13 | 0 | 0 | 13 | **100.00%** |
-| `Atomics` | 363 | 0 | 19 | 382 | **95.03%** |
+| `Atomics` | 375 | 0 | 7 | 382 | **98.17%** |
 | `BigInt` | 76 | 0 | 1 | 77 | **98.70%** |
 | `Boolean` | 50 | 0 | 1 | 51 | **98.04%** |
-| `DataView` | 559 | 0 | 2 | 561 | **99.64%** |
+| `DataView` | 561 | 0 | 0 | 561 | **100.00%** |
 | `Date` | 594 | 0 | 0 | 594 | **100.00%** |
 | `decodeURI` | 55 | 0 | 0 | 55 | **100.00%** |
 | `decodeURIComponent` | 55 | 0 | 1 | 56 | **98.21%** |
@@ -182,7 +182,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `encodeURI` | 31 | 0 | 0 | 31 | **100.00%** |
 | `encodeURIComponent` | 31 | 0 | 0 | 31 | **100.00%** |
 | `Error` | 57 | 0 | 1 | 58 | **98.28%** |
-| `eval` | 0 | 0 | 10 | 10 | **0.00%** |
+| `eval` | 0 | 10 | 0 | 10 | **0.00%** |
 | `FinalizationRegistry` | 47 | 0 | 0 | 47 | **100.00%** |
 | `Function` | 487 | 7 | 15 | 509 | **95.68%** |
 | `GeneratorFunction` | 22 | 0 | 1 | 23 | **95.65%** |
@@ -193,7 +193,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `isNaN` | 15 | 0 | 0 | 15 | **100.00%** |
 | `Iterator` | 510 | 0 | 0 | 510 | **100.00%** |
 | `JSON` | 162 | 0 | 3 | 165 | **98.18%** |
-| `Map` | 197 | 0 | 7 | 204 | **96.57%** |
+| `Map` | 203 | 0 | 1 | 204 | **99.51%** |
 | `MapIteratorPrototype` | 7 | 0 | 4 | 11 | **63.64%** |
 | `Math` | 327 | 0 | 0 | 327 | **100.00%** |
 | `NaN` | 6 | 0 | 0 | 6 | **100.00%** |
@@ -206,19 +206,19 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `Proxy` | 267 | 0 | 44 | 311 | **85.85%** |
 | `Reflect` | 152 | 0 | 1 | 153 | **99.35%** |
 | `RegExp` | 1,872 | 7 | 0 | 1,879 | **99.63%** |
-| `RegExpStringIteratorPrototype` | 15 | 0 | 2 | 17 | **88.24%** |
+| `RegExpStringIteratorPrototype` | 17 | 0 | 0 | 17 | **100.00%** |
 | `Set` | 383 | 0 | 0 | 383 | **100.00%** |
-| `SetIteratorPrototype` | 1 | 0 | 10 | 11 | **9.09%** |
+| `SetIteratorPrototype` | 6 | 0 | 5 | 11 | **54.55%** |
 | `ShadowRealm` | 0 | 0 | 64 | 64 | **0.00%** |
 | `SharedArrayBuffer` | 103 | 0 | 1 | 104 | **99.04%** |
 | `String` | 1,211 | 12 | 0 | 1,223 | **99.02%** |
-| `StringIteratorPrototype` | 6 | 0 | 1 | 7 | **85.71%** |
+| `StringIteratorPrototype` | 7 | 0 | 0 | 7 | **100.00%** |
 | `SuppressedError` | 20 | 0 | 2 | 22 | **90.91%** |
 | `Symbol` | 76 | 0 | 22 | 98 | **77.55%** |
-| `Temporal` | 4,501 | 0 | 83 | 4,584 | **98.19%** |
+| `Temporal` | 4,570 | 0 | 14 | 4,584 | **99.69%** |
 | `ThrowTypeError` | 0 | 0 | 14 | 14 | **0.00%** |
-| `TypedArray` | 1,397 | 0 | 41 | 1,438 | **97.15%** |
-| `TypedArrayConstructors` | 733 | 0 | 3 | 736 | **99.59%** |
+| `TypedArray` | 1,438 | 0 | 0 | 1,438 | **100.00%** |
+| `TypedArrayConstructors` | 736 | 0 | 0 | 736 | **100.00%** |
 | `Uint8Array` | 68 | 0 | 0 | 68 | **100.00%** |
 | `undefined` | 7 | 0 | 1 | 8 | **87.50%** |
 | `WeakMap` | 141 | 0 | 0 | 141 | **100.00%** |

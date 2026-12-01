@@ -4,7 +4,7 @@
 
 [Back to Section22](Section22.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-10-17T23:19:29Z
+> Last generated (UTC): 2026-12-01T22:35:03Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -101,12 +101,12 @@
 | 22.2.7.8 | MakeMatchIndicesIndexPairArray ( S , indices , groupNames , hasGroups ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-makematchindicesindexpairarray) |
 | 22.2.8 | Properties of RegExp Instances | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-properties-of-regexp-instances) |
 | 22.2.8.1 | lastIndex | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-lastindex) |
-| 22.2.9 | RegExp String Iterator Objects | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-regexp-string-iterator-objects) |
-| 22.2.9.1 | CreateRegExpStringIterator ( R , S , global , fullUnicode ) | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-createregexpstringiterator) |
-| 22.2.9.2 | The %RegExpStringIteratorPrototype% Object | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%-object) |
-| 22.2.9.2.1 | %RegExpStringIteratorPrototype%.next ( ) | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%.next) |
-| 22.2.9.2.2 | %RegExpStringIteratorPrototype% [ %Symbol.toStringTag% ] | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%-%symbol.tostringtag%) |
-| 22.2.9.3 | Properties of RegExp String Iterator Instances | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-properties-of-regexp-string-iterator-instances) |
+| 22.2.9 | RegExp String Iterator Objects | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-regexp-string-iterator-objects) |
+| 22.2.9.1 | CreateRegExpStringIterator ( R , S , global , fullUnicode ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-createregexpstringiterator) |
+| 22.2.9.2 | The %RegExpStringIteratorPrototype% Object | Supported | [tc39.es](https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%-object) |
+| 22.2.9.2.1 | %RegExpStringIteratorPrototype%.next ( ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%.next) |
+| 22.2.9.2.2 | %RegExpStringIteratorPrototype% [ %Symbol.toStringTag% ] | Supported | [tc39.es](https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%-%symbol.tostringtag%) |
+| 22.2.9.3 | Properties of RegExp String Iterator Instances | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-properties-of-regexp-string-iterator-instances) |
 
 ## Support
 
@@ -232,7 +232,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| RegExp.prototype [ %Symbol.matchAll% ] | Supported with Limitations | `tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/Symbol.matchAll/ExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/built-ins/RegExpStringIteratorPrototype/next/ExecutionTests.cs`<br>`tests/Jroc.Tests/RegExp/FreshRealmTests.cs` | `test/built-ins/RegExp/prototype/Symbol.matchAll/species-constructor.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/species-constructor-species-is-null-or-undefined.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/species-regexp-get-global-throws.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/this-lastindex-cached.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/this-tostring-flags.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/next-iteration.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/next-iteration-global.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-get-throws.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-not-callable.js` | Creates lazy RegExp String Iterators with cached lastIndex and species construction. Default intrinsic constructor access bootstraps the current realm when needed, including fresh hosted execution without prior globalThis access. Five additional pinned native Test262 cases verify borrowed receivers, abrupt completion, species errors, and the built-in method's name descriptor. Full RegExp exotic, cross-realm, and Unicode behavior remains limited. |
+| RegExp.prototype [ %Symbol.matchAll% ] | Supported with Limitations | `tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/Symbol.matchAll/ExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/built-ins/RegExpStringIteratorPrototype/RemainingCoreExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/built-ins/RegExpStringIteratorPrototype/next/ExecutionTests.cs`<br>`tests/Jroc.Tests/RegExp/FreshRealmTests.cs` | `test/built-ins/RegExp/prototype/Symbol.matchAll/species-constructor.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/species-constructor-species-is-null-or-undefined.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/species-regexp-get-global-throws.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/this-lastindex-cached.js`<br>`test/built-ins/RegExp/prototype/Symbol.matchAll/this-tostring-flags.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/next-iteration.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/next-iteration-global.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-get-throws.js`<br>`test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-not-callable.js`<br>`test/built-ins/RegExpStringIteratorPrototype/ancestry.js`<br>`test/built-ins/RegExpStringIteratorPrototype/Symbol.toStringTag.js` | Creates lazy RegExp String Iterators with cached lastIndex and species construction. Default intrinsic constructor access bootstraps the current realm when needed, including fresh hosted execution without prior globalThis access. Iterator prototypes inherit the realm's Iterator.prototype and expose the RegExp String Iterator toStringTag. Full RegExp exotic, cross-realm, and Unicode behavior remains limited. |
 
 ### 22.2.6.10 ([tc39.es](https://tc39.es/ecma262/#sec-get-regexp.prototype.multiline))
 

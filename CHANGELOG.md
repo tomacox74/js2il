@@ -6,6 +6,10 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: add 500 pinned cases: 143 passing cases and 357 explicit skips
+  for unsupported `eval`. Honor Map entry getters and preserve the original
+  exception when closing an iterator, correct Map prototype metadata, and wire
+  RegExp string iterator ancestry and its `Symbol.toStringTag`.
 - test262: verify 500 more pinned Temporal cases. Add `Temporal.Now` and
   Instant/ZonedDateTime conversion for UTC and fixed offsets, and correct
   rounding and conversion at Temporal's supported date and instant limits.
