@@ -44,11 +44,10 @@ The following scripts were copied from the Jint benchmark suite:
      - Prepended `"use strict";` to support strict-only parsing.
      - Added local no-op harness shims (`startTest`, `endTest`, `prep`, `test`) so scenarios can run standalone.
      - Replaced unsupported constructs in specific files:
-       - `dromaeo-core-eval*.js`: removed `eval`/`new Function` dependency and executed equivalent benchmark body directly.
+       - `dromaeo-core-eval.js`: removed `eval`/`new Function` dependency and executed equivalent benchmark body directly.
        - `dromaeo-string-base64*.js`: replaced `Components.Exception(...)` with a standard thrown string.
    - `Jint.Benchmark/Scripts/dromaeo-3d-cube-modern.js`
    - `Jint.Benchmark/Scripts/dromaeo-3d-cube.js`
-   - `Jint.Benchmark/Scripts/dromaeo-core-eval-modern.js`
    - `Jint.Benchmark/Scripts/dromaeo-core-eval.js`
    - `Jint.Benchmark/Scripts/dromaeo-object-array-modern.js`
    - `Jint.Benchmark/Scripts/dromaeo-object-array.js`
