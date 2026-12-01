@@ -60,6 +60,14 @@ public static partial class Temporal
                                 ToTemporalPartialDate(second, null, kind, intrinsics))), 2d);
                     }
                 }
+                else if (kind == "ZonedDateTime")
+                {
+                    GlobalThis.DefineBuiltinFunctionProperty(constructor, "from",
+                        (BuiltinFunction2)((_, item, options) => ToTemporalZonedDateTime(item, options, intrinsics)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(constructor, "compare",
+                        (BuiltinFunction2)((_, first, second) => (double)ToTemporalZonedDateTime(first, null, intrinsics)
+                            .EpochNanoseconds.CompareTo(ToTemporalZonedDateTime(second, null, intrinsics).EpochNanoseconds)), 2d);
+                }
             });
 
     internal static JsObject GetCalendarObjectPrototype(RuntimeIntrinsics intrinsics, string kind)
@@ -93,7 +101,7 @@ public static partial class Temporal
                         DefineTemporalGetter(prototype, TimeFieldNames[i], receiver => (double)Require(receiver).Time.GetField(index));
                     }
                 }
-                if (kind == "PlainDateTime")
+                if (kind is "PlainDateTime" or "ZonedDateTime")
                 {
                     long GetEpochDays(TemporalCalendarObject date)
                         => ISODaysFromEpoch(new ISODate(date.Year, date.Month, date.Day));
@@ -120,6 +128,12 @@ public static partial class Temporal
                     DefineTemporalGetter(prototype, "daysInYear", receiver => IsISOLeapYear(Require(receiver).Year) ? 366d : 365d);
                     DefineTemporalGetter(prototype, "monthsInYear", receiver => { Require(receiver); return 12d; });
                     DefineTemporalGetter(prototype, "inLeapYear", receiver => IsISOLeapYear(Require(receiver).Year));
+                }
+                if (kind == "PlainDateTime")
+                {
+                    long GetEpochDays(TemporalCalendarObject date)
+                        => ISODaysFromEpoch(new ISODate(date.Year, date.Month, date.Day));
+
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "equals",
                         (BuiltinFunction1)((receiver, other) => CompareDateTimes(
                             Require(receiver), ToTemporalDateTime(other, null, intrinsics)) == 0), 1d);
@@ -131,6 +145,14 @@ public static partial class Temporal
                             Require(receiver), duration, options, intrinsics, subtract: true)), 1d);
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "round",
                         (BuiltinFunction1)((receiver, options) => RoundPlainDateTime(Require(receiver), options, intrinsics)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "with",
+                        (BuiltinFunction2)((receiver, fields, options) => WithPlainDateTime(Require(receiver), fields, options, intrinsics)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "since",
+                        (BuiltinFunction2)((receiver, other, options) => DifferencePlainDateTime(
+                            Require(receiver), other, options, intrinsics, since: true)), 1d);
+                    GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
+                        (BuiltinFunction2)((receiver, other, options) => DifferencePlainDateTime(
+                            Require(receiver), other, options, intrinsics, since: false)), 1d);
                     GlobalThis.DefineBuiltinFunctionProperty(prototype, "withPlainTime",
                         (BuiltinFunction1)((receiver, time) =>
                         {
@@ -192,8 +214,7 @@ public static partial class Temporal
                 }
                 if (kind == "ZonedDateTime")
                 {
-                    DefineTemporalGetter(prototype, "epochNanoseconds", receiver => Require(receiver).EpochNanoseconds);
-                    DefineTemporalGetter(prototype, "timeZoneId", receiver => Require(receiver).TimeZoneId);
+                    ConfigureZonedDateTimePrototype(prototype, intrinsics);
                 }
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toString",
                     (BuiltinFunction1)((receiver, options) => FormatCalendarObject(Require(receiver), options)), 0d);
@@ -234,21 +255,7 @@ public static partial class Temporal
                 ToCalendarIdentifier(calendar);
             }
 
-            var day = ReadDateNumber(item!, "day");
-            var fields = new double[6];
-            // Temporal reads field names in alphabetical order, not clock order.
-            fields[(int)TimeUnit.Hour] = ReadDateNumber(item!, "hour") ?? 0;
-            fields[(int)TimeUnit.Microsecond] = ReadDateNumber(item!, "microsecond") ?? 0;
-            fields[(int)TimeUnit.Millisecond] = ReadDateNumber(item!, "millisecond") ?? 0;
-            fields[(int)TimeUnit.Minute] = ReadDateNumber(item!, "minute") ?? 0;
-            var month = ReadDateNumber(item!, "month");
-            var monthCode = ReadTemporalMonthCode(item!);
-            fields[(int)TimeUnit.Nanosecond] = ReadDateNumber(item!, "nanosecond") ?? 0;
-            fields[(int)TimeUnit.Second] = ReadDateNumber(item!, "second") ?? 0;
-            var year = ReadDateNumber(item!, "year");
-            var reject = GetRejectOverflow(GetTemporalOptions(options));
-            date = RegulateISODate(year, month, monthCode, day, reject);
-            time = RegulateTime(fields, reject);
+            return DateTimeFromFields(item!, options, intrinsics);
         }
         else
         {
@@ -277,6 +284,49 @@ public static partial class Temporal
         var result = new TemporalCalendarObject("PlainDateTime", date.Year, date.Month, date.Day, time, default, null, 0);
         PrototypeChain.SetPrototype(result, GetCalendarObjectPrototype(intrinsics, "PlainDateTime"));
         return result;
+    }
+
+    private static TemporalCalendarObject WithPlainDateTime(TemporalCalendarObject value, object? item, object? options,
+        RuntimeIntrinsics intrinsics)
+    {
+        if (TypeUtilities.IsPrimitive(item))
+        {
+            throw new TypeError("Temporal partial fields must be an object");
+        }
+        RejectCalendarAndTimeZone(item!);
+        return DateTimeFromFields(item!, options, intrinsics, value);
+    }
+
+    private static TemporalCalendarObject DateTimeFromFields(object item, object? options, RuntimeIntrinsics intrinsics,
+        TemporalCalendarObject? baseline = null)
+    {
+        var any = false;
+        double ReadTime(TimeUnit unit)
+        {
+            var value = ReadDateNumber(item, TimeFieldNames[(int)unit]);
+            any |= value.HasValue;
+            return value ?? baseline?.Time.GetField((int)unit) ?? 0;
+        }
+
+        var day = ReadDateNumber(item, "day");
+        var fields = new double[6];
+        fields[(int)TimeUnit.Hour] = ReadTime(TimeUnit.Hour);
+        fields[(int)TimeUnit.Microsecond] = ReadTime(TimeUnit.Microsecond);
+        fields[(int)TimeUnit.Millisecond] = ReadTime(TimeUnit.Millisecond);
+        fields[(int)TimeUnit.Minute] = ReadTime(TimeUnit.Minute);
+        var month = ReadDateNumber(item, "month");
+        var monthCode = ReadTemporalMonthCode(item);
+        fields[(int)TimeUnit.Nanosecond] = ReadTime(TimeUnit.Nanosecond);
+        fields[(int)TimeUnit.Second] = ReadTime(TimeUnit.Second);
+        var year = ReadDateNumber(item, "year");
+        if (baseline is not null && !any && day is null && month is null && monthCode is null && year is null)
+        {
+            throw new TypeError("At least one Temporal date-time field is required");
+        }
+        var reject = GetRejectOverflow(GetTemporalOptions(options));
+        var date = RegulateISODate(year ?? baseline?.Year, month ?? (monthCode is null ? baseline?.Month : null),
+            monthCode, day ?? baseline?.Day, reject);
+        return CreatePlainDateTime(date, ISODaysFromEpoch(date), RegulateTime(fields, reject), intrinsics);
     }
 
     private static TemporalCalendarObject AddPlainDateTime(TemporalCalendarObject value, object? item, object? options,
