@@ -88,7 +88,7 @@ namespace JavaScriptRuntime
             DefinePrototypeMethod(exp, "keys", (BuiltinFunction0)PrototypeKeys);
             DefinePrototypeMethod(exp, "values", (BuiltinFunction0)PrototypeValues);
             DefinePrototypeMethod(exp, "entries", _prototypeEntriesValue);
-            DefinePrototypeMethod(exp, "forEach", (BuiltinFunction2)PrototypeForEach);
+            DefinePrototypeMethod(exp, "forEach", (BuiltinFunction2)PrototypeForEach, 1d);
             DefinePrototypeMethod(exp, "getOrInsert", (BuiltinFunction2)PrototypeGetOrInsert, 2);
             DefinePrototypeMethod(exp, "getOrInsertComputed", (BuiltinFunction2)PrototypeGetOrInsertComputed, 2);
             PropertyDescriptorStore.DefineOrUpdate(exp, Symbol.iterator.DebugId, new JsPropertyDescriptor
@@ -99,12 +99,15 @@ namespace JavaScriptRuntime
                 Writable = true,
                 Value = _prototypeEntriesValue
             });
+            BuiltinFunction0 sizeGetter = PrototypeSizeGetter;
+            Function.InitializeFunctionInstance(sizeGetter, 0d, "get size", requiresInvocationContext: false);
+            Function.MarkUndefinedPrototype(sizeGetter);
             PropertyDescriptorStore.DefineOrUpdate(exp, "size", new JsPropertyDescriptor
             {
                 Kind = JsPropertyDescriptorKind.Accessor,
                 Enumerable = false,
                 Configurable = true,
-                Get = (BuiltinFunction0)PrototypeSizeGetter
+                Get = sizeGetter
             });
             PropertyDescriptorStore.DefineOrUpdate(exp, Symbol.toStringTag.DebugId, new JsPropertyDescriptor
             {
@@ -326,28 +329,24 @@ namespace JavaScriptRuntime
         {
             var adder = GetCallableAdder("set");
             var iterator = ObjectRuntime.GetIterator(iterable);
-            var completedNormally = false;
-            try
+            while (true)
             {
-                while (true)
+                var step = ObjectRuntime.IteratorNext(iterator);
+                if (ObjectRuntime.IteratorResultDone(step))
                 {
-                    var step = JavaScriptRuntime.ObjectRuntime.IteratorNext(iterator);
-                    if (JavaScriptRuntime.ObjectRuntime.IteratorResultDone(step))
-                    {
-                        break;
-                    }
-
-                    var (key, value) = ExtractEntry(JavaScriptRuntime.ObjectRuntime.IteratorResultValue(step));
-                    CallAdder(adder, key, value);
+                    return;
                 }
 
-                completedNormally = true;
-            }
-            finally
-            {
-                if (!completedNormally)
+                var entry = ObjectRuntime.IteratorResultValue(step);
+                try
                 {
-                    JavaScriptRuntime.ObjectRuntime.IteratorClose(iterator);
+                    var (key, value) = ExtractEntry(entry);
+                    CallAdder(adder, key, value);
+                }
+                catch
+                {
+                    ObjectRuntime.IteratorCloseForThrowCompletion(iterator);
+                    throw;
                 }
             }
         }
@@ -379,15 +378,7 @@ namespace JavaScriptRuntime
                 throw new TypeError("Iterator value is not an entry object");
             }
 
-            if (entry is JavaScriptRuntime.Array arrayEntry)
-            {
-                return (
-                    arrayEntry.Count > 0 ? arrayEntry[0] : null,
-                    arrayEntry.Count > 1 ? arrayEntry[1] : null
-                );
-            }
-
-            if (entry is System.Collections.IList listEntry)
+            if (entry is not JavaScriptRuntime.Array && entry is System.Collections.IList listEntry)
             {
                 return (
                     listEntry.Count > 0 ? listEntry[0] : null,

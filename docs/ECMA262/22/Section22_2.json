@@ -534,37 +534,37 @@
     {
       "clause": "22.2.9",
       "title": "RegExp String Iterator Objects",
-      "status": "Not Yet Supported",
+      "status": "Supported with Limitations",
       "specUrl": "https://tc39.es/ecma262/#sec-regexp-string-iterator-objects"
     },
     {
       "clause": "22.2.9.1",
       "title": "CreateRegExpStringIterator ( R , S , global , fullUnicode )",
-      "status": "Not Yet Supported",
+      "status": "Supported with Limitations",
       "specUrl": "https://tc39.es/ecma262/#sec-createregexpstringiterator"
     },
     {
       "clause": "22.2.9.2",
       "title": "The %RegExpStringIteratorPrototype% Object",
-      "status": "Not Yet Supported",
+      "status": "Supported",
       "specUrl": "https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%-object"
     },
     {
       "clause": "22.2.9.2.1",
       "title": "%RegExpStringIteratorPrototype%.next ( )",
-      "status": "Not Yet Supported",
+      "status": "Supported with Limitations",
       "specUrl": "https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%.next"
     },
     {
       "clause": "22.2.9.2.2",
       "title": "%RegExpStringIteratorPrototype% [ %Symbol.toStringTag% ]",
-      "status": "Not Yet Supported",
+      "status": "Supported",
       "specUrl": "https://tc39.es/ecma262/#sec-%regexpstringiteratorprototype%-%symbol.tostringtag%"
     },
     {
       "clause": "22.2.9.3",
       "title": "Properties of RegExp String Iterator Instances",
-      "status": "Not Yet Supported",
+      "status": "Supported with Limitations",
       "specUrl": "https://tc39.es/ecma262/#sec-properties-of-regexp-string-iterator-instances"
     }
   ],
@@ -945,6 +945,7 @@
         "specUrl": "https://tc39.es/ecma262/#sec-regexp-prototype-%symbol.matchall%",
         "testScripts": [
           "tests/Jroc.Test262.Tests/built-ins/RegExp/prototype/Symbol.matchAll/ExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/RegExpStringIteratorPrototype/RemainingCoreExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/RegExpStringIteratorPrototype/next/ExecutionTests.cs",
           "tests/Jroc.Tests/RegExp/FreshRealmTests.cs"
         ],
@@ -958,9 +959,11 @@
           "test/built-ins/RegExpStringIteratorPrototype/next/next-iteration-global.js",
           "test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec.js",
           "test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-get-throws.js",
-          "test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-not-callable.js"
+          "test/built-ins/RegExpStringIteratorPrototype/next/custom-regexpexec-not-callable.js",
+          "test/built-ins/RegExpStringIteratorPrototype/ancestry.js",
+          "test/built-ins/RegExpStringIteratorPrototype/Symbol.toStringTag.js"
         ],
-        "notes": "Creates lazy RegExp String Iterators with cached lastIndex and species construction. Default intrinsic constructor access bootstraps the current realm when needed, including fresh hosted execution without prior globalThis access. Five additional pinned native Test262 cases verify borrowed receivers, abrupt completion, species errors, and the built-in method's name descriptor. Full RegExp exotic, cross-realm, and Unicode behavior remains limited."
+        "notes": "Creates lazy RegExp String Iterators with cached lastIndex and species construction. Default intrinsic constructor access bootstraps the current realm when needed, including fresh hosted execution without prior globalThis access. Iterator prototypes inherit the realm's Iterator.prototype and expose the RegExp String Iterator toStringTag. Full RegExp exotic, cross-realm, and Unicode behavior remains limited."
       },
       {
         "clause": "22.2.6.10",

@@ -4,7 +4,7 @@
 
 [Back to Section24](Section24.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-11-13T23:12:59Z
+> Last generated (UTC): 2026-12-01T22:35:03Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -54,7 +54,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 |---|---|---|---|---|
 | Cross-realm Map constructor default prototype | Supported | [`proto-from-ctor-realm.js`](../../../tests/Jroc.Test262.Tests/built-ins/Map/JavaScript/proto-from-ctor-realm.js) | `test/built-ins/Map/proto-from-ctor-realm.js` | When the new target's prototype is not an object, construction uses the Map.prototype intrinsic from the new target's realm. |
 | new Map() | Supported | [`Map_Constructor_Empty.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Constructor_Empty.js) | `test/built-ins/Map/undefined-newtarget.js` | Zero-argument construction lowers to JavaScriptRuntime.Map() and produces an insertion-ordered keyed collection. |
-| new Map(iterable) | Supported | [`Map_Constructor_Iterable.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Constructor_Iterable.js) |  | JavaScriptRuntime.Map accepts a single iterable argument, consumes it via the runtime iterator protocol, observes constructor adder lookup/call-order semantics, treats an own/inherited undefined @@iterator as a TypeError, and inserts each [key, value] pair in order for the covered test262 constructor cases. |
+| new Map(iterable) | Supported | [`Map_Constructor_Iterable.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Constructor_Iterable.js)<br>`tests/Jroc.Test262.Tests/built-ins/Map/RemainingCoreExecutionTests.cs` | `test/built-ins/Map/iterator-close-after-set-failure.js`<br>`test/built-ins/Map/iterator-close-failure-after-set-failure.js`<br>`test/built-ins/Map/iterator-item-first-entry-returns-abrupt.js`<br>`test/built-ins/Map/iterator-item-second-entry-returns-abrupt.js` | Consumes the iterable in order, honors the constructor's adder and entry property getters, and closes the iterator when entry extraction or insertion throws. If the iterator's return method also throws, the original error is preserved. |
 
 ### 24.1.2.1 ([tc39.es](https://tc39.es/ecma262/#sec-map.groupby))
 

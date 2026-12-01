@@ -61,13 +61,15 @@ public sealed class BuiltinAdapterRuntimeTests
                 Assert.False(adapter.RequiresInvocationContext, getterName);
             }
 
+            var iteratorPrototype = JavaScriptRuntime.RegExp.RegExpStringIteratorPrototype;
             var iteratorNext = Assert.IsType<BuiltinDelegateFunctionAdapter>(
-                ObjectRuntime.GetItem(JavaScriptRuntime.RegExp.RegExpStringIteratorPrototype, "next"));
-            var iteratorSelf = Assert.IsType<BuiltinDelegateFunctionAdapter>(
-                ObjectRuntime.GetItem(
-                    JavaScriptRuntime.RegExp.RegExpStringIteratorPrototype,
-                    Symbol.iterator.DebugId));
+                ObjectRuntime.GetItem(iteratorPrototype, "next"));
             Assert.False(iteratorNext.RequiresInvocationContext);
+
+            _ = GlobalThis.globalThis;
+            var iteratorSelf = Assert.IsType<BuiltinDelegateFunctionAdapter>(
+                ObjectRuntime.GetItem(iteratorPrototype, Symbol.iterator));
+            Assert.Same(ObjectRuntime.GetItem(JavaScriptRuntime.Iterator.Prototype, Symbol.iterator), iteratorSelf);
             Assert.False(iteratorSelf.RequiresInvocationContext);
         });
     }
