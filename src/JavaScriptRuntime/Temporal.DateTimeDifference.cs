@@ -15,16 +15,27 @@ public static partial class Temporal
 
     private static TemporalDuration DifferencePlainDateTime(TemporalCalendarObject from, object? other,
         object? suppliedOptions, RuntimeIntrinsics intrinsics, bool since)
+        => DifferenceFixedCivilDateTimes(from, ToTemporalDateTime(other, null, intrinsics), suppliedOptions, since);
+
+    private static TemporalDuration DifferenceFixedCivilDateTimes(TemporalCalendarObject from, TemporalCalendarObject to,
+        object? suppliedOptions, bool since)
     {
-        var to = ToTemporalDateTime(other, null, intrinsics);
+        var zoned = from.Kind == "ZonedDateTime";
         var options = GetTemporalOptions(suppliedOptions);
         var largestName = GetTemporalUnitOption(options, "largestUnit");
         var increment = (long)GetTemporalRoundingIncrement(options);
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.Trunc);
         var smallestName = GetTemporalUnitOption(options, "smallestUnit");
         var smallest = smallestName is null ? DateTimeNanosecondUnit : ParseDateTimeDifferenceUnit(smallestName);
-        var largest = largestName is null or "auto" ? System.Math.Min(DateTimeDayUnit, smallest)
+        var largest = largestName is null or "auto" ? System.Math.Min(zoned ? DateTimeClockStart : DateTimeDayUnit, smallest)
             : ParseDateTimeDifferenceUnit(largestName);
+        return DifferenceFixedCivilDateTimes(from, to, largest, smallest, increment, mode, since);
+    }
+
+    private static TemporalDuration DifferenceFixedCivilDateTimes(TemporalCalendarObject from, TemporalCalendarObject to,
+        int largest, int smallest, long increment, TemporalRoundingMode mode, bool since)
+    {
+        var zoned = from.Kind == "ZonedDateTime";
         if (largest > smallest)
         {
             throw new RangeError("Temporal largestUnit is smaller than smallestUnit");
@@ -33,12 +44,17 @@ public static partial class Temporal
         {
             ValidateTimeRoundingIncrement(increment, (TimeUnit)(smallest - DateTimeClockStart), false);
         }
+        if (zoned && largest <= DateTimeDayUnit && from.TimeZoneId != to.TimeZoneId)
+        {
+            throw new RangeError("Temporal.ZonedDateTime calendar differences require matching time zones");
+        }
 
         var originDate = new ISODate(from.Year, from.Month, from.Day);
         var originDays = ISODaysFromEpoch(originDate);
         var destinationDays = ISODaysFromEpoch(new ISODate(to.Year, to.Month, to.Day));
         var clockDelta = to.Time.Nanoseconds - from.Time.Nanoseconds;
-        var difference = new BigInteger(destinationDays - originDays) * NanosecondsPerDay + clockDelta;
+        var difference = zoned ? to.EpochNanoseconds - from.EpochNanoseconds
+            : new BigInteger(destinationDays - originDays) * NanosecondsPerDay + clockDelta;
         var sign = difference.Sign;
         var direction = since ? -1 : 1;
         var fields = new double[10];
@@ -99,7 +115,8 @@ public static partial class Temporal
                 {
                     continue;
                 }
-                var next = datePart.At(larger, datePart.In(larger) + sign);
+                var previous = larger == DateUnit.Week ? datePart.Weeks : datePart.In(larger);
+                var next = datePart.At(larger, previous + sign);
                 if ((lowerAnchor - Anchor(next)).Sign == -sign)
                 {
                     break;
@@ -111,7 +128,9 @@ public static partial class Temporal
         else
         {
             var quantum = increment * TimeUnitLength((TimeUnit)(smallest - DateTimeClockStart));
-            difference = direction * RoundTimeDuration(direction * difference, quantum, mode);
+            // Zoned rounding treats the calendar part and the clock remainder separately.
+            var anchor = zoned && largest <= DateTimeDayUnit ? Anchor(datePart) : BigInteger.Zero;
+            difference = anchor + direction * RoundTimeDuration(direction * (difference - anchor), quantum, mode);
             if (largest <= DateTimeDayUnit)
             {
                 datePart = DatePart(difference);

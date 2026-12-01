@@ -6,6 +6,9 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: verify 500 more pinned Temporal cases. Add ISO-relative Duration
+  rounding, comparison and totals, plus UTC and fixed-offset ZonedDateTime
+  arithmetic, field replacement and PlainDate/PlainDateTime conversion.
 - test262: verify 500 more pinned Temporal cases. Add ISO PlainDateTime
   field replacement and differences, and expand UTC and fixed-offset
   ZonedDateTime conversion, comparison, and projections.

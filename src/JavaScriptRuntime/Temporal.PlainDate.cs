@@ -99,6 +99,8 @@ public static partial class Temporal
                         var clock = time is null ? 0 : ToTemporalTime(time).Nanoseconds;
                         return CreatePlainDateTime(date.EpochDays, clock, intrinsics);
                     }), 0d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "toZonedDateTime",
+                    (BuiltinFunction1)((receiver, item) => PlainDateToZoned(RequirePlainDate(receiver), item, intrinsics)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toPlainYearMonth",
                     (BuiltinFunction0)(receiver =>
                     {

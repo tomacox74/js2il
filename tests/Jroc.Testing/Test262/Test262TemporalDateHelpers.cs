@@ -30,6 +30,8 @@ internal static partial class Test262TemporalHelpers
             (Action<object?>)CheckToTemporalCalendarFastPath, "checkToTemporalCalendarFastPath", 1));
         ObjectRuntime.SetItem(helpers, "checkPlainDateTimeConversionFastPath", CreateFunction(
             (Action<object?, object?>)CheckPlainDateTimeConversionFastPath, "checkPlainDateTimeConversionFastPath", 1));
+        ObjectRuntime.SetItem(helpers, "checkToTemporalPlainDateTimeFastPath", CreateFunction(
+            (Action<object?>)CheckToTemporalPlainDateTimeFastPath, "checkToTemporalPlainDateTimeFastPath", 1));
     }
 
     private static bool IsCalendarType(object? value, string kind)
@@ -144,6 +146,38 @@ internal static partial class Test262TemporalHelpers
                 Enumerable = false,
                 Configurable = false
             });
+    }
+
+    private static void CheckToTemporalPlainDateTimeFastPath(object? callback)
+    {
+        var temporal = ObjectRuntime.GetItem(GlobalThis.globalThis, "Temporal")!;
+        var constructor = ObjectRuntime.GetItem(temporal, "PlainDate")!;
+        var prototype = ObjectRuntime.GetItem(constructor, "prototype")!;
+        var date = CallableOperations.Construct(constructor, [2000d, 5d, 2d, "iso8601"])!;
+        var calls = new List<string>();
+        var coercionCalls = new JavaScriptRuntime.Array();
+        foreach (var name in new[] { "year", "month", "monthCode", "day", "hour", "minute", "second", "millisecond",
+            "microsecond", "nanosecond", "calendar" })
+        {
+            var descriptor = Reflect.getOwnPropertyDescriptor(prototype, name);
+            var getter = descriptor is JsObject ? ObjectRuntime.GetItem(descriptor, "get") : null;
+            PropertyDescriptorStore.DefineOrUpdate(date, name, new JsPropertyDescriptor
+            {
+                Kind = JsPropertyDescriptorKind.Accessor,
+                Get = CreateFunction((BuiltinFunction0)(receiver =>
+                {
+                    calls.Add("get " + name);
+                    if (name == "calendar")
+                    {
+                        return "iso8601";
+                    }
+                    return getter is null ? null : ToPrimitiveObserver(coercionCalls,
+                        CallableOperations.Call(getter, receiver, System.Array.Empty<object>()), name);
+                }), "get", 0)
+            });
+        }
+        Call(callback, date);
+        Assert.strictEqual(calls.Count, 0, "property getters not called: " + string.Join(", ", calls));
     }
 
     private static void CheckToTemporalCalendarFastPath(object? callback)

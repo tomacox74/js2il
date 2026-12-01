@@ -33,6 +33,8 @@ internal static partial class Test262TemporalHelpers
             (Action<object?, object?, object?>)AssertPlainTimesEqual, "assertPlainTimesEqual", 2));
         ObjectRuntime.SetItem(helpers, "assertInstantsEqual", CreateFunction(
             (Action<object?, object?, object?>)AssertInstantsEqual, "assertInstantsEqual", 2));
+        ObjectRuntime.SetItem(helpers, "assertZonedDateTimesEqual", CreateFunction(
+            (Action<object?, object?, object?>)AssertZonedDateTimesEqual, "assertZonedDateTimesEqual", 2));
         ObjectRuntime.SetItem(helpers, "assertUnreachable", CreateFunction(
             (Action<object?>)(description => throw CreateTest262Error(TypeUtilities.ToBoolean(description)
                 ? "This code should not be executed: " + DotNet2JSConversions.ToStringRejectingSymbols(description)
@@ -92,6 +94,20 @@ internal static partial class Test262TemporalHelpers
         Assert.strictEqual(IsInstant(expected), true, prefix + "expected value should be a Temporal.Instant");
         Assert.strictEqual(IsInstant(actual), true, prefix + "instanceof");
         Assert.strictEqual(ObjectRuntime.CallMember(actual!, "equals", [expected!]), true, prefix + "equals method");
+    }
+
+    private static void AssertZonedDateTimesEqual(object? actual, object? expected, object? description)
+    {
+        var prefix = DescriptionPrefix(description);
+        var temporal = ObjectRuntime.GetItem(GlobalThis.globalThis, "Temporal");
+        var constructor = ObjectRuntime.GetItem(temporal!, "ZonedDateTime");
+        Assert.strictEqual(Operators.InstanceOf(expected, constructor), true, prefix + "expected value should be a Temporal.ZonedDateTime");
+        Assert.strictEqual(Operators.InstanceOf(actual, constructor), true, prefix + "instanceof");
+        Assert.strictEqual(ObjectRuntime.CallMember(actual!, "equals", [expected!]), true, prefix + "equals method");
+        Assert.strictEqual(ObjectRuntime.GetItem(actual!, "timeZoneId"), ObjectRuntime.GetItem(expected!, "timeZoneId"),
+            prefix + "time zone same value");
+        Assert.strictEqual(ObjectRuntime.GetItem(actual!, "calendarId"), ObjectRuntime.GetItem(expected!, "calendarId"),
+            prefix + "calendar same value");
     }
 
     private static object? AssertDuration(object? _, in JsCallArguments arguments)

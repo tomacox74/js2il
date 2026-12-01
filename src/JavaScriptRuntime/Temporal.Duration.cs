@@ -71,6 +71,8 @@ public static partial class Temporal
                     (BuiltinFunction1)(static (receiver, other) => AddDurations(receiver, other, true)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "total",
                     (BuiltinFunction1)(static (receiver, options) => TotalDuration(receiver, options)), 1d);
+                GlobalThis.DefineBuiltinFunctionProperty(prototype, "round",
+                    (BuiltinFunction1)(static (receiver, options) => RoundDuration(RequireDuration(receiver), options)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "valueOf",
                     (BuiltinFunction0)(static _ => throw new TypeError("Cannot convert Temporal.Duration to a primitive value")), 0d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toString",
@@ -169,13 +171,15 @@ public static partial class Temporal
         var first = ToTemporalDuration(one);
         var second = ToTemporalDuration(two);
         var options = GetTemporalOptions(suppliedOptions);
-        if (GetTemporalOption(options, "relativeTo") is not null)
-        {
-            throw new RangeError("Calendar-relative duration comparison is not supported");
-        }
+        var relative = ReadDurationRelativeTo(GetTemporalOption(options, "relativeTo"));
         if (first.Fields.AsSpan().SequenceEqual(second.Fields))
         {
             return 0d;
+        }
+        if (relative is not null && (HasCalendarDuration(first) || HasCalendarDuration(second)
+            || relative.Kind == "ZonedDateTime" && (first.Fields[3] != 0 || second.Fields[3] != 0)))
+        {
+            return RelativeEpoch(AddRelativeDuration(relative, first)).CompareTo(RelativeEpoch(AddRelativeDuration(relative, second)));
         }
         if (HasCalendarDuration(first) || HasCalendarDuration(second))
         {
@@ -187,6 +191,7 @@ public static partial class Temporal
     private static double TotalDuration(object? receiver, object? suppliedOptions)
     {
         var duration = RequireDuration(receiver);
+        TemporalCalendarObject? relative = null;
         object? unitValue;
         if (suppliedOptions is string)
         {
@@ -199,20 +204,30 @@ public static partial class Temporal
                 throw new TypeError("Temporal.Duration.total requires options");
             }
             var options = GetTemporalOptions(suppliedOptions);
-            if (GetTemporalOption(options, "relativeTo") is not null)
-            {
-                throw new RangeError("Calendar-relative duration totals are not supported");
-            }
+            relative = ReadDurationRelativeTo(GetTemporalOption(options, "relativeTo"));
             unitValue = GetTemporalOption(options, "unit");
         }
         var unit = unitValue is null ? throw new RangeError("A total unit is required")
             : DotNet2JSConversions.ToStringRejectingSymbols(unitValue);
-        var length = unit is "day" or "days" ? NanosecondsPerDay : TimeUnitLength(GetTimeUnit(unit, true));
+        var index = ParseDateTimeDifferenceUnit(unit);
+        if (relative is not null)
+        {
+            return TotalRelativeDuration(relative, duration, index);
+        }
+        if (index < DateTimeDayUnit)
+        {
+            throw new RangeError("Totaling calendar units requires a relative date");
+        }
+        var length = index == DateTimeDayUnit ? NanosecondsPerDay : TimeUnitLength((TimeUnit)(index - DateTimeClockStart));
         if (HasCalendarDuration(duration))
         {
             throw new RangeError("Totaling calendar units requires a relative date");
         }
-        var nanoseconds = DurationNanoseconds(duration);
+        return DivideDuration(DurationNanoseconds(duration), length);
+    }
+
+    private static double DivideDuration(BigInteger nanoseconds, BigInteger denominator)
+    {
         if (nanoseconds.IsZero)
         {
             return 0d;
@@ -221,7 +236,6 @@ public static partial class Temporal
         // quotient and then adding its fraction loses bits near an even tie.
         // Duration limits and unit lengths keep these ratios normal and finite.
         var numerator = BigInteger.Abs(nanoseconds);
-        var denominator = new BigInteger(length);
         var exponent = checked((int)(numerator.GetBitLength() - denominator.GetBitLength()));
         var belowPower = exponent >= 0
             ? numerator < (denominator << exponent)

@@ -69,10 +69,109 @@ public static partial class Temporal
                 var candidate = ToTemporalZonedDateTime(other, null, intrinsics);
                 return value.EpochNanoseconds == candidate.EpochNanoseconds && value.TimeZoneId == candidate.TimeZoneId;
             }), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "add",
+            (BuiltinFunction2)((receiver, duration, options) => AddZonedDateTime(RequireZonedDateTime(receiver),
+                duration, options, intrinsics, 1)), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "subtract",
+            (BuiltinFunction2)((receiver, duration, options) => AddZonedDateTime(RequireZonedDateTime(receiver),
+                duration, options, intrinsics, -1)), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "since",
+            (BuiltinFunction2)((receiver, other, options) => DifferenceFixedCivilDateTimes(RequireZonedDateTime(receiver),
+                ToTemporalZonedDateTime(other, null, intrinsics), options, since: true)), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
+            (BuiltinFunction2)((receiver, other, options) => DifferenceFixedCivilDateTimes(RequireZonedDateTime(receiver),
+                ToTemporalZonedDateTime(other, null, intrinsics), options, since: false)), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "round",
+            (BuiltinFunction1)((receiver, options) =>
+            {
+                var value = RequireZonedDateTime(receiver);
+                var rounded = RoundFixedCivilTime(value, options);
+                return CreateZonedDateTime(value.EpochNanoseconds + rounded - value.Time.Nanoseconds,
+                    (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+            }), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "withPlainTime",
+            (BuiltinFunction1)((receiver, time) =>
+            {
+                var value = RequireZonedDateTime(receiver);
+                var replacement = time is null ? 0 : ToTemporalTime(time).Nanoseconds;
+                return CreateZonedDateTime(value.EpochNanoseconds + replacement - value.Time.Nanoseconds,
+                    (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+            }), 0d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "with",
+            (BuiltinFunction2)((receiver, item, options) => WithZonedDateTime(RequireZonedDateTime(receiver),
+                item, options, intrinsics)), 1d);
+        GlobalThis.DefineBuiltinFunctionProperty(prototype, "getTimeZoneTransition",
+            (BuiltinFunction1)((receiver, direction) =>
+            {
+                RequireZonedDateTime(receiver);
+                if (direction is not string)
+                {
+                    if (direction is null)
+                    {
+                        throw new TypeError("Temporal getTimeZoneTransition requires a direction");
+                    }
+                    direction = GetTemporalOption(GetTemporalOptions(direction), "direction");
+                    if (direction is null)
+                    {
+                        throw new RangeError("Temporal transition direction is required");
+                    }
+                }
+                if (DotNet2JSConversions.ToStringRejectingSymbols(direction) is not ("next" or "previous"))
+                {
+                    throw new RangeError("Invalid Temporal transition direction");
+                }
+                return JsNull.Null;
+            }), 1d);
+    }
+
+    private static TemporalCalendarObject WithZonedDateTime(TemporalCalendarObject value, object? item,
+        object? options, RuntimeIntrinsics intrinsics)
+    {
+        if (TypeUtilities.IsPrimitive(item))
+        {
+            throw new TypeError("Temporal partial fields must be an object");
+        }
+        RejectCalendarAndTimeZone(item!);
+        return ZonedDateTimeFromFields(item!, options, intrinsics, baseline: value);
+    }
+
+    private static TemporalCalendarObject AddZonedDateTime(TemporalCalendarObject value, object? item, object? options,
+        RuntimeIntrinsics intrinsics, int sign)
+    {
+        var duration = ToTemporalDuration(item);
+        var reject = GetRejectOverflow(GetTemporalOptions(options));
+        var (days, time) = AddFixedCivilDateTime(value, duration, sign, reject);
+        var epoch = days * NanosecondsPerDay + time - value.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
+        return CreateZonedDateTime(epoch, (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+    }
+
+    private static TemporalCalendarObject PlainDateTimeToZoned(TemporalCalendarObject value, object? item,
+        object? suppliedOptions, RuntimeIntrinsics intrinsics)
+    {
+        var zone = ToFixedTimeZone(item);
+        var options = GetTemporalOptions(suppliedOptions);
+        GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
+        return CreateZonedDateTime(RelativeEpoch(value) - zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute),
+            zone, intrinsics);
+    }
+
+    private static TemporalCalendarObject PlainDateToZoned(TemporalPlainDate value, object? item, RuntimeIntrinsics intrinsics)
+    {
+        var isBag = !TypeUtilities.IsPrimitive(item) && item is not TemporalCalendarObject { Kind: "ZonedDateTime" };
+        var property = isBag ? ObjectRuntime.GetItem(item!, "timeZone") : null;
+        var zone = ToFixedTimeZone(property ?? item);
+        var timeLike = property is not null ? ObjectRuntime.GetItem(item!, "plainTime") : null;
+        var time = timeLike is null ? 0 : ToTemporalTime(timeLike).Nanoseconds;
+        return CreateZonedDateTime(new BigInteger(value.EpochDays) * NanosecondsPerDay + time
+            - zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute), zone, intrinsics);
     }
 
     private static (string Identifier, int OffsetMinutes) ToFixedTimeZone(object? zone)
     {
+        if (zone is TemporalCalendarObject { Kind: "ZonedDateTime" } value)
+        {
+            return (value.TimeZoneId!, value.OffsetMinutes);
+        }
         if (zone is not string text)
         {
             throw new TypeError("Temporal time zone must be a string");
@@ -166,21 +265,29 @@ public static partial class Temporal
             _ => zoneOffset
         };
 
-    private static TemporalCalendarObject ZonedDateTimeFromFields(object item, object? suppliedOptions, RuntimeIntrinsics intrinsics)
+    private static TemporalCalendarObject ZonedDateTimeFromFields(object item, object? suppliedOptions,
+        RuntimeIntrinsics intrinsics, bool relativeTo = false, TemporalCalendarObject? baseline = null)
     {
-        if (item is not ITemporalCalendarRecord && ObjectRuntime.GetItem(item, "calendar") is object calendar)
+        if (baseline is null && item is not ITemporalCalendarRecord && ObjectRuntime.GetItem(item, "calendar") is object calendar)
         {
             ToCalendarIdentifier(calendar);
         }
+        var any = false;
+        double ReadTime(TimeUnit unit)
+        {
+            var value = ReadDateNumber(item, TimeFieldNames[(int)unit]);
+            any |= value.HasValue;
+            return value ?? baseline?.Time.GetField((int)unit) ?? 0;
+        }
         var day = ReadDateNumber(item, "day");
         var fields = new double[6];
-        fields[(int)TimeUnit.Hour] = ReadDateNumber(item, "hour") ?? 0;
-        fields[(int)TimeUnit.Microsecond] = ReadDateNumber(item, "microsecond") ?? 0;
-        fields[(int)TimeUnit.Millisecond] = ReadDateNumber(item, "millisecond") ?? 0;
-        fields[(int)TimeUnit.Minute] = ReadDateNumber(item, "minute") ?? 0;
+        fields[(int)TimeUnit.Hour] = ReadTime(TimeUnit.Hour);
+        fields[(int)TimeUnit.Microsecond] = ReadTime(TimeUnit.Microsecond);
+        fields[(int)TimeUnit.Millisecond] = ReadTime(TimeUnit.Millisecond);
+        fields[(int)TimeUnit.Minute] = ReadTime(TimeUnit.Minute);
         var month = ReadDateNumber(item, "month");
         var monthCode = ReadTemporalMonthCode(item);
-        fields[(int)TimeUnit.Nanosecond] = ReadDateNumber(item, "nanosecond") ?? 0;
+        fields[(int)TimeUnit.Nanosecond] = ReadTime(TimeUnit.Nanosecond);
         var offsetValue = ObjectRuntime.GetItem(item, "offset");
         if (offsetValue is not null && !TypeUtilities.IsPrimitive(offsetValue)
             && !TypeUtilities.TryCoerceObjectToPrimitive(offsetValue, "string", out offsetValue))
@@ -191,25 +298,39 @@ public static partial class Temporal
         {
             throw new TypeError("Temporal offset must be a string");
         }
-        fields[(int)TimeUnit.Second] = ReadDateNumber(item, "second") ?? 0;
-        var zone = ToFixedTimeZone(ObjectRuntime.GetItem(item, "timeZone"));
-        var year = ReadDateNumber(item, "year");
-        var options = GetTemporalOptions(suppliedOptions);
-        GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
-        var offsetMode = GetTemporalStringOption(options, "offset", ["prefer", "use", "ignore", "reject"], "reject");
-        var reject = GetRejectOverflow(options);
-        var date = RegulateISODate(year, month, monthCode, day, reject);
-        var time = RegulateTime(fields, reject);
-        var zoneOffset = zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
-        var effectiveOffset = zoneOffset;
+        long? offsetNanoseconds = null;
         if (offsetValue is string offset)
         {
             if (!ZonedDateTimeOffsetPattern().IsMatch(offset))
             {
                 throw new RangeError("Invalid Temporal offset");
             }
-            effectiveOffset = ResolveFixedOffset(ParseInstantOffset(offset), zoneOffset, offsetMode);
+            offsetNanoseconds = ParseInstantOffset(offset);
         }
+        fields[(int)TimeUnit.Second] = ReadTime(TimeUnit.Second);
+        var timeZone = baseline ?? ObjectRuntime.GetItem(item, "timeZone");
+        var zone = timeZone is null && relativeTo ? default : ToFixedTimeZone(timeZone);
+        var year = ReadDateNumber(item, "year");
+        if (baseline is not null && !any && day is null && month is null && monthCode is null && year is null && offsetValue is null)
+        {
+            throw new TypeError("At least one Temporal zoned date-time field is required");
+        }
+        var options = GetTemporalOptions(suppliedOptions);
+        GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
+        var offsetMode = GetTemporalStringOption(options, "offset", ["prefer", "use", "ignore", "reject"],
+            baseline is null ? "reject" : "prefer");
+        var reject = GetRejectOverflow(options);
+        var date = RegulateISODate(year ?? baseline?.Year, month ?? (monthCode is null ? baseline?.Month : null),
+            monthCode, day ?? baseline?.Day, reject);
+        var time = RegulateTime(fields, reject);
+        if (timeZone is null && relativeTo)
+        {
+            ValidatePlainDate(date.Year, date.Month, date.Day);
+            return CreateDurationRelativeDate(date);
+        }
+        var zoneOffset = zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
+        var effectiveOffset = offsetNanoseconds is long supplied
+            ? ResolveFixedOffset(supplied, zoneOffset, offsetMode) : zoneOffset;
         return CreateZonedDateTime(new BigInteger(ISODaysFromEpoch(date)) * NanosecondsPerDay + time - effectiveOffset, zone, intrinsics);
     }
 }
