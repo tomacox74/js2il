@@ -365,7 +365,7 @@
       },
       {
         "clause": "22.1.3",
-        "feature": "Annex B String HTML wrappers (eight methods)",
+        "feature": "Annex B String HTML wrappers",
         "status": "Supported",
         "specUrl": "https://tc39.es/ecma262/#sec-string.prototype.big",
         "testScripts": [
@@ -376,7 +376,8 @@
           "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/fixed/ExecutionTests.cs",
           "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/fontcolor/ExecutionTests.cs",
           "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/fontsize/ExecutionTests.cs",
-          "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/italics/ExecutionTests.cs"
+          "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/italics/ExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/link/RemainingConformanceExecutionTests.cs"
         ],
         "test262Paths": [
           "test/annexB/built-ins/String/prototype/big/B.2.3.3.js",
@@ -388,7 +389,17 @@
           "test/annexB/built-ins/String/prototype/fontsize/B.2.3.8.js",
           "test/annexB/built-ins/String/prototype/italics/B.2.3.9.js"
         ],
-        "notes": "The legacy anchor, big, blink, bold, fixed, fontcolor, fontsize, and italics methods reject null or undefined receivers and coerce other receivers to strings before any attribute coercion, propagating abrupt completions. HTML content remains unescaped; anchor names, font colors, and font sizes escape only double quotes as &quot;. All eight expose standard writable, non-enumerable, configurable prototype properties. Attribute-taking methods have length one; the others have length zero. The remaining Annex B HTML wrappers are not yet implemented."
+        "notes": "The legacy anchor, big, blink, bold, fixed, fontcolor, fontsize, italics, link, small, strike, sub, and sup methods reject null or undefined receivers and coerce other receivers to strings before attribute coercion. HTML content remains unescaped; attribute values escape only double quotes as &quot;. Attribute-taking methods have length one; the others have length zero."
+      },
+      {
+        "clause": "22.1.3",
+        "feature": "Annex B String.prototype.substr",
+        "status": "Supported",
+        "specUrl": "https://tc39.es/ecma262/#sec-string.prototype.substr",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/built-ins/String/prototype/substr/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "Coerces start before length, propagates coercion errors, and clamps the result to the string before converting indexes to CLR integers."
       },
       {
         "clause": "22.1.1.1",

@@ -4,7 +4,7 @@
 
 [Back to Section28](Section28.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-08-21T22:59:26Z
+> Last generated (UTC): 2026-12-01T23:43:21Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -32,6 +32,12 @@
 ## Support
 
 Feature-level support tracking with repo test references and optional test262 evidence.
+
+### 28.1 ([tc39.es](https://tc39.es/ecma262/#sec-reflect-object))
+
+| Feature name | Status | Test scripts | test262 evidence | Notes |
+|---|---|---|---|---|
+| Reflect namespace prototype | Supported | `tests/Jroc.Test262.Tests/built-ins/Reflect/enumerate/RemainingConformanceExecutionTests.cs` |  | Reflect inherits Object.prototype methods and does not expose the obsolete Reflect.enumerate method. |
 
 ### 28.1.1 ([tc39.es](https://tc39.es/ecma262/#sec-reflect.apply))
 

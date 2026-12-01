@@ -78,6 +78,7 @@ namespace JavaScriptRuntime
             DefinePrototypeMethod(prototype, "isWellFormed", (BuiltinFunction0)PrototypeIsWellFormed, 0);
             DefinePrototypeMethod(prototype, "italics", (BuiltinFunction0)(static receiver => CreateHtml(receiver, "i")), 0);
             DefinePrototypeMethod(prototype, "lastIndexOf", (BuiltinFunction2)PrototypeLastIndexOf, 1);
+            DefinePrototypeMethod(prototype, "link", (BuiltinFunction1)(static (receiver, url) => CreateHtml(receiver, "a", "href", url)), 1);
             DefinePrototypeMethod(prototype, "localeCompare", (BuiltinFunction3)PrototypeLocaleCompare, 1);
             DefinePrototypeMethod(prototype, "match", (BuiltinFunction1)PrototypeMatch, 1);
             DefinePrototypeMethod(prototype, "matchAll", (BuiltinFunction1)PrototypeMatchAll, 1);
@@ -89,10 +90,14 @@ namespace JavaScriptRuntime
             DefinePrototypeMethod(prototype, "replaceAll", (BuiltinFunction2)PrototypeReplaceAll, 2);
             DefinePrototypeMethod(prototype, "search", (BuiltinFunction1)PrototypeSearch, 1);
             DefinePrototypeMethod(prototype, "slice", (BuiltinFunction2)PrototypeSlice, 2);
+            DefinePrototypeMethod(prototype, "small", (BuiltinFunction0)(static receiver => CreateHtml(receiver, "small")), 0);
             DefinePrototypeMethod(prototype, "split", (BuiltinFunction2)PrototypeSplit, 2);
             DefinePrototypeMethod(prototype, "startsWith", (BuiltinFunction2)PrototypeStartsWith, 1);
+            DefinePrototypeMethod(prototype, "strike", (BuiltinFunction0)(static receiver => CreateHtml(receiver, "strike")), 0);
+            DefinePrototypeMethod(prototype, "sub", (BuiltinFunction0)(static receiver => CreateHtml(receiver, "sub")), 0);
             DefinePrototypeMethod(prototype, "substr", (BuiltinFunction2)PrototypeSubstr, 2);
             DefinePrototypeMethod(prototype, "substring", (BuiltinFunction2)PrototypeSubstring, 2);
+            DefinePrototypeMethod(prototype, "sup", (BuiltinFunction0)(static receiver => CreateHtml(receiver, "sup")), 0);
             DefinePrototypeMethod(prototype, "toLowerCase", (BuiltinFunction0)PrototypeToLowerCase, 0);
             DefinePrototypeMethod(prototype, "toLocaleLowerCase", (BuiltinFunction0)PrototypeToLocaleLowerCase, 0);
             DefinePrototypeMethod(prototype, "toLocaleUpperCase", (BuiltinFunction0)PrototypeToLocaleUpperCase, 0);
@@ -765,13 +770,13 @@ namespace JavaScriptRuntime
         private static string CreateHtml(object? receiver, string tag, string attribute = "", object? value = null)
         {
             RequireObjectCoercible(receiver);
-            var content = DotNet2JSConversions.ToString(receiver);
+            var content = DotNet2JSConversions.ToStringRejectingSymbols(receiver);
             if (attribute.Length == 0)
             {
                 return $"<{tag}>{content}</{tag}>";
             }
 
-            var attributeValue = DotNet2JSConversions.ToString(value).Replace("\"", "&quot;", StringComparison.Ordinal);
+            var attributeValue = DotNet2JSConversions.ToStringRejectingSymbols(value).Replace("\"", "&quot;", StringComparison.Ordinal);
             return $"<{tag} {attribute}=\"{attributeValue}\">{content}</{tag}>";
         }
 
@@ -930,8 +935,8 @@ namespace JavaScriptRuntime
 
         public static string Substr(string input, object? start, object? length)
         {
-            return SubstrCore(input, ToSubstrNumber(start),
-                length is null ? null : ToSubstrNumber(length));
+            return SubstrCore(input, TypeUtilities.ToNumber(start),
+                length is null ? null : TypeUtilities.ToNumber(length));
         }
 
         public static string Substr(string input, double start) => SubstrCore(input, start, null);
@@ -940,56 +945,25 @@ namespace JavaScriptRuntime
             => SubstrCore(input, start, length);
 
         public static string Substr(string input, double start, object? length)
-            => SubstrCore(input, start, length is null ? null : ToSubstrNumber(length));
+            => SubstrCore(input, start, length is null ? null : TypeUtilities.ToNumber(length));
 
         public static string Substr(string input, object? start, double length)
-            => SubstrCore(input, ToSubstrNumber(start), length);
-
-        private static double ToSubstrNumber(object? value)
-        {
-            try { return TypeUtilities.ToNumber(value); }
-            catch { return double.NaN; }
-        }
+            => SubstrCore(input, TypeUtilities.ToNumber(start), length);
 
         private static string SubstrCore(string input, double startNum, double? lengthNum)
         {
             input ??= string.Empty;
             int len = input.Length;
-            if (double.IsNaN(startNum) || double.IsNegativeInfinity(startNum)) startNum = 0;
-            if (double.IsPositiveInfinity(startNum)) startNum = len;
-            startNum = global::System.Math.Truncate(startNum);
-
-            int startIndex = (int)startNum;
-            if (startIndex < 0)
-            {
-                startIndex = len + startIndex;
-                if (startIndex < 0) startIndex = 0;
-            }
-            if (startIndex > len) startIndex = len;
-
-            int maxCount = len - startIndex;
-
-            int count;
-            if (lengthNum is null)
-            {
-                count = maxCount;
-            }
-            else
-            {
-                var value = lengthNum.Value;
-                if (double.IsNaN(value) || double.IsNegativeInfinity(value) || value < 0) value = 0;
-                if (double.IsPositiveInfinity(value)) value = maxCount;
-                value = global::System.Math.Truncate(value);
-                count = (int)value;
-            }
-
-            if (count <= 0 || startIndex >= len)
-            {
-                return string.Empty;
-            }
-
-            if (count > maxCount) count = maxCount;
-            return SubstringFast(input, startIndex, count);
+            var start = double.IsNaN(startNum) ? 0d : global::System.Math.Truncate(startNum);
+            var startIndex = (int)(start < 0
+                ? global::System.Math.Max(len + start, 0)
+                : global::System.Math.Min(start, len));
+            var maxCount = len - startIndex;
+            var length = lengthNum ?? maxCount;
+            var count = double.IsNaN(length)
+                ? 0
+                : (int)global::System.Math.Clamp(global::System.Math.Truncate(length), 0, maxCount);
+            return count == 0 ? string.Empty : SubstringFast(input, startIndex, count);
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace JavaScriptRuntime
 {
@@ -29,6 +30,22 @@ namespace JavaScriptRuntime
         private static readonly object NullKeySentinel = new object();
         private readonly List<object[]> _entries = new List<object[]>(); // [key, value] pairs
         private readonly Dictionary<object, int> _keyIndex = new Dictionary<object, int>(new SameValueZeroKeyComparer());
+        private ConditionalWeakTable<EntryCursor, Map>? _entryCursors;
+
+        private sealed class EntryCursor
+        {
+            public int Index;
+        }
+
+        private EntryCursor OpenEntryCursor()
+        {
+            var cursor = new EntryCursor();
+            (_entryCursors ??= new()).Add(cursor, this);
+            return cursor;
+        }
+
+        private void CloseEntryCursor(EntryCursor cursor)
+            => _entryCursors?.Remove(cursor);
 
         internal static void ConfigureIntrinsicSurface(
             object constructorValue,
@@ -372,7 +389,7 @@ namespace JavaScriptRuntime
                 throw new TypeError("Iterator value must be an object");
             }
 
-            var entryType = TypeUtilities.Typeof(entry);
+            var entryType = TypeUtilities.TypeofValue(entry);
             if (entryType != "object" && entryType != "function")
             {
                 throw new TypeError("Iterator value is not an entry object");
@@ -471,7 +488,17 @@ namespace JavaScriptRuntime
             {
                 _keyIndex.Remove(k);
                 _entries.RemoveAt(idx);
-                
+
+                if (_entryCursors is not null)
+                {
+                    foreach (var active in _entryCursors)
+                    {
+                        if (active.Key.Index > idx)
+                        {
+                            active.Key.Index--;
+                        }
+                    }
+                }
                 // Rebuild index for entries after removed item
                 for (int i = idx; i < _entries.Count; i++)
                 {
@@ -486,6 +513,13 @@ namespace JavaScriptRuntime
         {
             _keyIndex.Clear();
             _entries.Clear();
+            if (_entryCursors is not null)
+            {
+                foreach (var active in _entryCursors)
+                {
+                    active.Key.Index = 0;
+                }
+            }
         }
 
         public void forEach(object? callback)
@@ -500,10 +534,18 @@ namespace JavaScriptRuntime
                 throw new TypeError("Map.prototype.forEach callback must be a function");
             }
 
-            for (int i = 0; i < _entries.Count; i++)
+            var cursor = OpenEntryCursor();
+            try
             {
-                var entry = _entries[i];
-                CallableOperations.Call3(callback, thisArg, entry[1], entry[0], this);
+                while (cursor.Index < _entries.Count)
+                {
+                    var entry = _entries[cursor.Index++];
+                    CallableOperations.Call3(callback, thisArg, entry[1], entry[0], this);
+                }
+            }
+            finally
+            {
+                CloseEntryCursor(cursor);
             }
         }
 
@@ -556,13 +598,13 @@ namespace JavaScriptRuntime
         {
             private readonly Map _map;
             private readonly MapIteratorKind _kind;
-            private int _index;
-            private bool _isClosed;
+            private EntryCursor? _cursor;
 
             public MapIterator(Map map, MapIteratorKind kind)
             {
                 _map = map;
                 _kind = kind;
+                _cursor = map.OpenEntryCursor();
                 PrototypeChain.InitializePrototype(this, IteratorPrototype);
             }
 
@@ -570,18 +612,18 @@ namespace JavaScriptRuntime
 
             public IteratorResultObject Next()
             {
-                if (_isClosed)
+                if (_cursor is not { } cursor)
                 {
                     return new IteratorResultObject(null, done: true);
                 }
 
-                if (_index >= _map._entries.Count)
+                if (cursor.Index >= _map._entries.Count)
                 {
-                    _isClosed = true;
+                    Return();
                     return new IteratorResultObject(null, done: true);
                 }
 
-                var entry = _map._entries[_index++];
+                var entry = _map._entries[cursor.Index++];
                 object? value = _kind switch
                 {
                     MapIteratorKind.Keys => entry[0],
@@ -597,7 +639,11 @@ namespace JavaScriptRuntime
 
             public void Return()
             {
-                _isClosed = true;
+                if (_cursor is { } cursor)
+                {
+                    _map.CloseEntryCursor(cursor);
+                    _cursor = null;
+                }
             }
         }
 

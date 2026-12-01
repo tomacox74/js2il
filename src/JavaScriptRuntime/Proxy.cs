@@ -51,7 +51,7 @@ namespace JavaScriptRuntime
                 return false;
             }
 
-            var valueType = TypeUtilities.Typeof(value);
+            var valueType = TypeUtilities.TypeofValue(value);
             return valueType == "object" || valueType == "function";
         }
 

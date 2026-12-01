@@ -2,7 +2,7 @@
 
 [Back to Section27](Section27.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-11-06T04:08:06Z
+> Last generated (UTC): 2026-12-01T23:43:21Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -86,7 +86,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Promise.try(callback, ...args) | Supported | `tests/Jroc.Test262.Tests/built-ins/Promise/try/ExecutionTests.cs`<br>[`length.js`](../../../tests/Jroc.Test262.Tests/built-ins/Promise/try/JavaScript/length.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/Promise/try/JavaScript/name.js)<br>[`prop-desc.js`](../../../tests/Jroc.Test262.Tests/built-ins/Promise/try/JavaScript/prop-desc.js) |  | Adds Promise.try as a constructor-aware static helper that creates a new capability, invokes the callback with forwarded arguments, and resolves or rejects based on the callback completion. |
+| Promise.try(callback, ...args) | Supported | `tests/Jroc.Test262.Tests/built-ins/Promise/try/ExecutionTests.cs`<br>[`length.js`](../../../tests/Jroc.Test262.Tests/built-ins/Promise/try/JavaScript/length.js)<br>[`name.js`](../../../tests/Jroc.Test262.Tests/built-ins/Promise/try/JavaScript/name.js)<br>[`prop-desc.js`](../../../tests/Jroc.Test262.Tests/built-ins/Promise/try/JavaScript/prop-desc.js)<br>`tests/Jroc.Test262.Tests/built-ins/Promise/try/RemainingConformanceExecutionTests.cs` |  | Creates a constructor-specific promise capability, forwards the callback arguments, and passes the original JavaScript thrown value to reject when the callback exits abruptly. |
 
 ### 27.2.4.9 ([tc39.es](https://tc39.es/ecma262/#sec-promise.withResolvers))
 

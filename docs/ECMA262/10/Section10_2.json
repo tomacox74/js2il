@@ -60,7 +60,7 @@
     {
       "clause": "10.2.4.1",
       "title": "%ThrowTypeError% ( )",
-      "status": "Not Yet Supported",
+      "status": "Supported",
       "specUrl": "https://tc39.es/ecma262/#sec-%throwtypeerror%"
     },
     {
@@ -166,7 +166,16 @@
           "test/language/expressions/arrow-function/prototype-rules.js",
           "test/language/expressions/class/restricted-properties.js"
         ],
-        "notes": "JROC installs throwing restricted caller/arguments accessors for the covered non-ordinary callable surfaces, including arrow functions and class constructors. Full %ThrowTypeError% identity/intrinsics coverage remains limited."
+        "notes": "Restricted caller and arguments properties and the callee property of unmapped arguments objects share a realm-owned, frozen %ThrowTypeError% function with standard name and length descriptors. Separate realms have distinct throwers."
+      },
+      {
+        "clause": "10.2.4.1",
+        "feature": "Realm-owned %ThrowTypeError% intrinsic",
+        "status": "Supported",
+        "specUrl": "https://tc39.es/ecma262/#sec-%throwtypeerror%",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/built-ins/ThrowTypeError/RemainingConformanceExecutionTests.cs"
+        ]
       },
       {
         "clause": "10.2.5",

@@ -20,6 +20,25 @@ public static class Function
     private static readonly BuiltinFunction0 _restrictedPropertyThrower =
         static _ => throw new TypeError("Cannot access restricted function property");
 
+    internal static JsFunctionObject RestrictedPropertyThrower
+    {
+        get
+        {
+            var prototype = Prototype;
+            return RuntimeIntrinsics.Current.GetOrCreate(
+                RuntimeIntrinsicSlot.ThrowTypeError,
+                static () => new BuiltinDelegateFunctionAdapter(_restrictedPropertyThrower),
+                thrower =>
+                {
+                    using var _ = PropertyDescriptorStore.BeginIntrinsicInitialization();
+                    PrototypeChain.InitializePrototype(thrower, prototype);
+                    DefineMetadataProperty(thrower, "length", 0d);
+                    DefineMetadataProperty(thrower, "name", string.Empty);
+                    ObjectRuntime.freeze(thrower);
+                });
+        }
+    }
+
     /// <summary>
     /// This realm's <c>%Function.prototype%</c>. Realm-owned (issue #1824): the object
     /// is published into the realm's intrinsic slot before its own methods are wired,
@@ -173,13 +192,14 @@ public static class Function
 
     private static void DefineRestrictedProperty(object target, string propertyName)
     {
+        var thrower = RestrictedPropertyThrower;
         PropertyDescriptorStore.DefineOrUpdate(target, propertyName, new JsPropertyDescriptor
         {
             Kind = JsPropertyDescriptorKind.Accessor,
             Enumerable = false,
             Configurable = true,
-            Get = _restrictedPropertyThrower,
-            Set = _restrictedPropertyThrower
+            Get = thrower,
+            Set = thrower
         });
     }
 

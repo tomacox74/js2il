@@ -1135,7 +1135,7 @@ partial class HIRMethodBuilder
             HasRestParameters = functionScope.HasRestParameters,
             UsesMappedArgumentsObject = ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
             ArgumentsParameterNames = ArgumentsObjectSemantics.GetMappedParameterNames(functionScope),
-            IncludeCalleeInArgumentsObject = functionScope.NeedsArgumentsObject && !isStrictFunction,
+            IncludeCalleeInArgumentsObject = functionScope.NeedsArgumentsObject && ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
             HasRestrictedFunctionProperties = isStrictFunction,
             IsMethodDefinition = functionScope.IsMethodDefinition,
             IsAccessorDefinition = functionScope.IsAccessorDefinition,
@@ -1654,7 +1654,7 @@ partial class HIRMethodBuilder
                     HasRestParameters = functionScope.HasRestParameters,
                     UsesMappedArgumentsObject = ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
                     ArgumentsParameterNames = ArgumentsObjectSemantics.GetMappedParameterNames(functionScope),
-                    IncludeCalleeInArgumentsObject = functionScope.NeedsArgumentsObject && !ArgumentsObjectSemantics.IsStrictScope(functionScope),
+                    IncludeCalleeInArgumentsObject = functionScope.NeedsArgumentsObject && ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
                     HasRestrictedFunctionProperties = ArgumentsObjectSemantics.IsStrictScope(functionScope),
                     Semantics = CallableSemantics.FromNode(
                         fd,

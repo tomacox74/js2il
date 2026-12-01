@@ -437,19 +437,21 @@ public partial class Promise : JsObject, IJavaScriptPromise
             throw new TypeError("Promise constructor did not supply resolving functions");
         }
 
+        object? callbackResult;
         try
         {
-            var callbackResult = CallableOperations.Call(
+            callbackResult = CallableOperations.Call(
                 callback,
                 null,
                 args ?? System.Array.Empty<object?>());
-            CallableOperations.Call1(capabilityResolve, null, callbackResult);
         }
         catch (Exception ex)
         {
-            CallableOperations.Call1(capabilityReject, null, ex.InnerException ?? ex);
+            CallableOperations.Call1(capabilityReject, null, GetThrownJsValue(ex));
+            return promise;
         }
 
+        CallableOperations.Call1(capabilityResolve, null, callbackResult);
         return promise;
     }
 

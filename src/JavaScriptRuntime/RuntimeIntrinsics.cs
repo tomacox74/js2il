@@ -21,6 +21,7 @@ internal enum RuntimeIntrinsicSlot
     ObjectPrototype,
     FunctionPrototype,
     FunctionRestrictedPropertiesPrototype,
+    ThrowTypeError,
     ArrayImmutablePrototype,
     ArrayPrototype,
     ArrayIteratorPrototype,

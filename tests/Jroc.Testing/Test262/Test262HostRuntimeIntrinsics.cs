@@ -252,6 +252,7 @@ public static class Test262HostRuntimeIntrinsics
             ? Unsupported262("$262.evalScript")
             : CreateFunction((Func<object?, object?>)scripts.Evaluate, "evalScript", 1));
         ObjectRuntime.SetItem(result, "gc", Unsupported262("$262.gc"));
+        ObjectRuntime.SetItem(result, "IsHTMLDDA", new HtmlDdaObject());
         ObjectRuntime.SetItem(result, "agent", (agents ?? new Test262AgentHelpers()).CreateAgentObject(atomicsHelper));
         return result;
     }
