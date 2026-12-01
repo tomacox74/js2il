@@ -12,8 +12,8 @@ Coverage for the current development branch. Counts and percentages are per stan
 |---|---:|---:|---:|---:|---:|
 | Annex B | 420 | 471 | 195 | 1,086 | **38.67%** |
 | Built-in objects and APIs | 23,362 | 64 | 86 | 23,512 | **99.36%** |
-| Language syntax and semantics | 22,623 | 998 | 22 | 23,643 | **95.69%** |
-| **Total** | 46,405 | 1,533 | 303 | 48,241 | **96.19%** |
+| Language syntax and semantics | 22,631 | 998 | 14 | 23,643 | **95.72%** |
+| **Total** | 46,413 | 1,533 | 295 | 48,241 | **96.21%** |
 
 ## Language Areas
 
@@ -38,7 +38,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `keywords` | 25 | 0 | 0 | 25 | **100.00%** |
 | `line-terminators` | 32 | 9 | 0 | 41 | **78.05%** |
 | `literals` | 507 | 27 | 0 | 534 | **94.94%** |
-| `module-code` | 577 | 0 | 17 | 594 | **97.14%** |
+| `module-code` | 585 | 0 | 9 | 594 | **98.48%** |
 | `punctuators` | 11 | 0 | 0 | 11 | **100.00%** |
 | `reserved-words` | 27 | 0 | 0 | 27 | **100.00%** |
 | `rest-parameters` | 11 | 0 | 0 | 11 | **100.00%** |

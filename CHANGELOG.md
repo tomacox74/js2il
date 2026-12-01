@@ -6,7 +6,7 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
-- test262: verify 483 more pinned core and Annex B cases and record 85
+- test262: verify 491 more pinned core and Annex B cases and record 85
   unsupported `eval` cases. Add legacy string and percent-escape helpers and
   Annex B HTMLDDA semantics; fix realm-owned restricted accessors, live Map
   traversal, Promise.try rejection values, and the Reflect prototype.

@@ -15,4 +15,28 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "early-dup-attribute-key-import-withbinding.js")]
     public Task Port_early_dup_attribute_key_import_withbinding() => CompilationFailureTest("early-dup-attribute-key-import-withbinding");
+
+    [Fact(DisplayName = "import-attribute-key-identifiername.js")]
+    public Task Port_import_attribute_key_identifiername() => CompilationFailureTest("import-attribute-key-identifiername");
+
+    [Fact(DisplayName = "import-attribute-key-string-double.js")]
+    public Task Port_import_attribute_key_string_double() => CompilationFailureTest("import-attribute-key-string-double");
+
+    [Fact(DisplayName = "import-attribute-key-string-single.js")]
+    public Task Port_import_attribute_key_string_single() => CompilationFailureTest("import-attribute-key-string-single");
+
+    [Fact(DisplayName = "import-attribute-many.js")]
+    public Task Port_import_attribute_many() => CompilationFailureTest("import-attribute-many");
+
+    [Fact(DisplayName = "import-attribute-newlines.js")]
+    public Task Port_import_attribute_newlines() => CompilationFailureTest("import-attribute-newlines");
+
+    [Fact(DisplayName = "import-attribute-trlng-comma.js")]
+    public Task Port_import_attribute_trlng_comma() => CompilationFailureTest("import-attribute-trlng-comma");
+
+    [Fact(DisplayName = "import-attribute-value-string-double.js")]
+    public Task Port_import_attribute_value_string_double() => CompilationFailureTest("import-attribute-value-string-double");
+
+    [Fact(DisplayName = "import-attribute-value-string-single.js")]
+    public Task Port_import_attribute_value_string_single() => CompilationFailureTest("import-attribute-value-string-single");
 }

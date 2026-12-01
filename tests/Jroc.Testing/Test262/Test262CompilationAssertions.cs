@@ -54,6 +54,11 @@ public static class Test262CompilationAssertions
             && Regex.IsMatch(failure.Message,
                 @"Module '[^'\r\n]+' (?:does not export|exports '[^'\r\n]+' ambiguously)|Ambiguous export '|Export '[^'\r\n]+' in module '[^'\r\n]+' could not be resolved during module linking"))
             return;
+        // The parser accepted the attributes above. The module loader rejects
+        // unsupported keys or values while resolving the static module requests.
+        if (Regex.IsMatch(failure.Message,
+            $@"(?m)^Error: \[[^\]\r\n]+\] {Regex.Escape(sourcePath)}: Unsupported import attribute \(line [0-9]+\)\.\r?$"))
+            return;
         foreach (Match match in Regex.Matches(failure.Message,
             @"(?m)^Error: \[[^\]\r\n]+\] (?<path>[^\r\n]+): Failed to parse (?<kind>JSON module|JavaScript(?: module)?):?"))
         {
