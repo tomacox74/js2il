@@ -104,7 +104,10 @@
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/dayOfYear/TemporalCalendarFollowupExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/add/TemporalNextConformanceExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/round/TemporalNextConformanceExecutionTests.cs",
-          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/withPlainTime/TemporalNextConformanceExecutionTests.cs"
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/withPlainTime/TemporalNextConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/since/TemporalConversionExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/until/TemporalConversionExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/PlainDateTime/prototype/with/TemporalConversionExecutionTests.cs"
         ],
         "test262Paths": [
           "test/built-ins/Temporal/PlainDateTime/from/order-of-operations.js",
@@ -114,7 +117,21 @@
           "test/built-ins/Temporal/PlainDateTime/prototype/round/balance.js",
           "test/built-ins/Temporal/PlainDateTime/prototype/withPlainTime/time-undefined.js"
         ],
-        "notes": "On the development branch, from, compare and equals support ISO date-time strings, property bags and supported Temporal instances. ISO field accessors expose day and week positions, leap years and month lengths. add and subtract balance exact clock time across day boundaries, and round supports day and clock precision. toPlainDate and toPlainTime project the corresponding slots; withCalendar and withPlainTime create replacement values. Non-ISO calendars and PlainDateTime differences remain unsupported; ZonedDateTime conversion is limited to supported time zones."
+        "notes": "On the development branch, from, compare and equals support ISO date-time strings, property bags and supported Temporal instances. ISO field accessors expose day and week positions, leap years and month lengths. add and subtract balance exact clock time across day boundaries, round supports day and clock precision, and since and until support ISO calendar and clock differences with rounding. toPlainDate and toPlainTime project the corresponding slots; with, withCalendar and withPlainTime create replacement values. Non-ISO calendars remain unsupported."
+      },
+      {
+        "clause": "19.4",
+        "feature": "Temporal.ZonedDateTime UTC and fixed-offset conversion and projection",
+        "status": "Supported with Limitations",
+        "specUrl": "https://tc39.es/proposal-temporal/#sec-temporal-zoneddatetime-objects",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/from/TemporalConversionExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/compare/TemporalConversionExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/equals/TemporalConversionExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/toInstant/TemporalConversionExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/toPlainDateTime/TemporalConversionExecutionTests.cs"
+        ],
+        "notes": "The development branch supports conversion from ISO strings and property bags, comparison by epoch nanoseconds, and equality by instant and time-zone identifier. It also exposes offset fields and projections to Instant, PlainDate, PlainDateTime and PlainTime. Time zones are limited to UTC and whole-minute fixed offsets; named zones and daylight-saving transitions are not implemented."
       },
       {
         "clause": "19.4",
