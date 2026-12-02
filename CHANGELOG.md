@@ -6,6 +6,10 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+_Nothing yet._
+
+## v0.12.41 - 2026-12-02
+
 - test262: verify 786 more pinned cases and record 85
   unsupported `eval` cases. Add legacy string and percent-escape helpers and
   Annex B HTMLDDA semantics; fix realm-owned restricted accessors, live Map
