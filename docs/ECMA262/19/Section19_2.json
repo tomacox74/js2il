@@ -109,6 +109,17 @@
   "support": {
     "entries": [
       {
+        "clause": "19.2",
+        "feature": "Annex B escape and unescape",
+        "status": "Supported",
+        "specUrl": "https://tc39.es/ecma262/#sec-additional-properties-of-the-global-object",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/built-ins/escape/RemainingConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/annexB/built-ins/unescape/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "Implements the legacy UTF-16 percent escapes, including %u for code units above 255. Unescape leaves malformed sequences intact. These functions are distinct from the UTF-8 URI encoding and decoding functions."
+      },
+      {
         "clause": "19.2.2",
         "feature": "isFinite(number)",
         "status": "Supported with Limitations",

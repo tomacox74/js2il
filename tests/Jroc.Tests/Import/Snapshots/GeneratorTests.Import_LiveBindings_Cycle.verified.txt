@@ -983,14 +983,14 @@
 		) cil managed 
 	{
 		// Header size: 12
-		// Code size: 254 (0xfe)
+		// Code size: 252 (0xfc)
 		.maxstack 8
 		.locals init (
 			[0] class Modules.Import_LiveBindings_Cycle_A/Scope,
 			[1] class Modules.Import_LiveBindings_Cycle_A/incA/FunctionObject,
 			[2] class Modules.Import_LiveBindings_Cycle_A/getBFromA/FunctionObject,
-			[3] object,
-			[4] object[]
+			[3] object[],
+			[4] object
 		)
 
 		IL_0000: newobj instance void Modules.Import_LiveBindings_Cycle_A/Scope::.ctor()
@@ -1009,76 +1009,76 @@
 		IL_0031: call void [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::RegisterLocalExport(object, string, string)
 		IL_0036: ldarg.0
 		IL_0037: call void [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::MarkEsModule(object)
-		IL_003c: ldarg.1
-		IL_003d: castclass [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate
-		IL_0042: ldstr "./Import_LiveBindings_Cycle_B.mjs"
-		IL_0047: callvirt instance object [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate::Invoke(object)
-		IL_004c: stloc.3
-		IL_004d: ldloc.0
-		IL_004e: ldloc.3
-		IL_004f: stfld object Modules.Import_LiveBindings_Cycle_A/Scope::'*esm-src:./Import_LiveBindings_Cycle_B.mjs'
-		IL_0054: ldc.i4.1
-		IL_0055: newarr [System.Runtime]System.Object
-		IL_005a: dup
+		IL_003c: ldc.i4.1
+		IL_003d: newarr [System.Runtime]System.Object
+		IL_0042: dup
+		IL_0043: ldc.i4.0
+		IL_0044: ldloc.0
+		IL_0045: stelem.ref
+		IL_0046: stloc.3
+		IL_0047: ldloc.3
+		IL_0048: ldc.i4.0
+		IL_0049: ldelem.ref
+		IL_004a: castclass Modules.Import_LiveBindings_Cycle_A/Scope
+		IL_004f: newobj instance void Modules.Import_LiveBindings_Cycle_A/incA/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_A/Scope)
+		IL_0054: ldc.i4.0
+		IL_0055: conv.r8
+		IL_0056: ldstr "incA"
 		IL_005b: ldc.i4.0
-		IL_005c: ldloc.0
-		IL_005d: stelem.ref
-		IL_005e: stloc.s 4
-		IL_0060: ldloc.s 4
-		IL_0062: ldc.i4.0
-		IL_0063: ldelem.ref
-		IL_0064: castclass Modules.Import_LiveBindings_Cycle_A/Scope
-		IL_0069: newobj instance void Modules.Import_LiveBindings_Cycle_A/incA/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_A/Scope)
-		IL_006e: ldc.i4.0
-		IL_006f: conv.r8
-		IL_0070: ldstr "incA"
-		IL_0075: ldc.i4.0
-		IL_0076: ldc.i4.0
-		IL_0077: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_A/incA/FunctionObject>(!!0, float64, string, bool, bool)
-		IL_007c: stloc.1
-		IL_007d: ldstr "Import_LiveBindings_Cycle_A"
-		IL_0082: ldstr "incA"
-		IL_0087: ldloc.1
-		IL_0088: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
-		IL_008d: pop
-		IL_008e: ldc.i4.1
-		IL_008f: newarr [System.Runtime]System.Object
-		IL_0094: dup
-		IL_0095: ldc.i4.0
-		IL_0096: ldloc.0
-		IL_0097: stelem.ref
-		IL_0098: stloc.s 4
-		IL_009a: ldloc.s 4
-		IL_009c: ldc.i4.0
-		IL_009d: ldelem.ref
-		IL_009e: castclass Modules.Import_LiveBindings_Cycle_A/Scope
-		IL_00a3: newobj instance void Modules.Import_LiveBindings_Cycle_A/getBFromA/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_A/Scope)
-		IL_00a8: ldc.i4.0
-		IL_00a9: conv.r8
-		IL_00aa: ldstr "getBFromA"
-		IL_00af: ldc.i4.0
-		IL_00b0: ldc.i4.0
-		IL_00b1: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_A/getBFromA/FunctionObject>(!!0, float64, string, bool, bool)
-		IL_00b6: stloc.2
-		IL_00b7: ldstr "Import_LiveBindings_Cycle_A"
-		IL_00bc: ldstr "getBFromA"
-		IL_00c1: ldloc.2
-		IL_00c2: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
-		IL_00c7: pop
-		IL_00c8: nop
-		IL_00c9: nop
-		IL_00ca: ldloc.0
-		IL_00cb: ldc.r8 1
-		IL_00d4: box [System.Runtime]System.Double
-		IL_00d9: stfld object Modules.Import_LiveBindings_Cycle_A/Scope::a
-		IL_00de: ldstr "Import_LiveBindings_Cycle_A"
-		IL_00e3: ldstr "a"
-		IL_00e8: ldc.r8 1
-		IL_00f1: box [System.Runtime]System.Double
-		IL_00f6: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
-		IL_00fb: pop
-		IL_00fc: nop
-		IL_00fd: ret
+		IL_005c: ldc.i4.0
+		IL_005d: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_A/incA/FunctionObject>(!!0, float64, string, bool, bool)
+		IL_0062: stloc.1
+		IL_0063: ldstr "Import_LiveBindings_Cycle_A"
+		IL_0068: ldstr "incA"
+		IL_006d: ldloc.1
+		IL_006e: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
+		IL_0073: pop
+		IL_0074: ldc.i4.1
+		IL_0075: newarr [System.Runtime]System.Object
+		IL_007a: dup
+		IL_007b: ldc.i4.0
+		IL_007c: ldloc.0
+		IL_007d: stelem.ref
+		IL_007e: stloc.3
+		IL_007f: ldloc.3
+		IL_0080: ldc.i4.0
+		IL_0081: ldelem.ref
+		IL_0082: castclass Modules.Import_LiveBindings_Cycle_A/Scope
+		IL_0087: newobj instance void Modules.Import_LiveBindings_Cycle_A/getBFromA/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_A/Scope)
+		IL_008c: ldc.i4.0
+		IL_008d: conv.r8
+		IL_008e: ldstr "getBFromA"
+		IL_0093: ldc.i4.0
+		IL_0094: ldc.i4.0
+		IL_0095: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_A/getBFromA/FunctionObject>(!!0, float64, string, bool, bool)
+		IL_009a: stloc.2
+		IL_009b: ldstr "Import_LiveBindings_Cycle_A"
+		IL_00a0: ldstr "getBFromA"
+		IL_00a5: ldloc.2
+		IL_00a6: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
+		IL_00ab: pop
+		IL_00ac: ldarg.1
+		IL_00ad: castclass [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate
+		IL_00b2: ldstr "./Import_LiveBindings_Cycle_B.mjs"
+		IL_00b7: callvirt instance object [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate::Invoke(object)
+		IL_00bc: stloc.s 4
+		IL_00be: ldloc.0
+		IL_00bf: ldloc.s 4
+		IL_00c1: stfld object Modules.Import_LiveBindings_Cycle_A/Scope::'*esm-src:./Import_LiveBindings_Cycle_B.mjs'
+		IL_00c6: nop
+		IL_00c7: nop
+		IL_00c8: ldloc.0
+		IL_00c9: ldc.r8 1
+		IL_00d2: box [System.Runtime]System.Double
+		IL_00d7: stfld object Modules.Import_LiveBindings_Cycle_A/Scope::a
+		IL_00dc: ldstr "Import_LiveBindings_Cycle_A"
+		IL_00e1: ldstr "a"
+		IL_00e6: ldc.r8 1
+		IL_00ef: box [System.Runtime]System.Double
+		IL_00f4: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
+		IL_00f9: pop
+		IL_00fa: nop
+		IL_00fb: ret
 	} // end of method Import_LiveBindings_Cycle_A::__js_module_init__
 
 } // end of class Modules.Import_LiveBindings_Cycle_A
@@ -1452,14 +1452,14 @@
 		) cil managed 
 	{
 		// Header size: 12
-		// Code size: 254 (0xfe)
+		// Code size: 252 (0xfc)
 		.maxstack 8
 		.locals init (
 			[0] class Modules.Import_LiveBindings_Cycle_B/Scope,
 			[1] class Modules.Import_LiveBindings_Cycle_B/incB/FunctionObject,
 			[2] class Modules.Import_LiveBindings_Cycle_B/getAFromB/FunctionObject,
-			[3] object,
-			[4] object[]
+			[3] object[],
+			[4] object
 		)
 
 		IL_0000: newobj instance void Modules.Import_LiveBindings_Cycle_B/Scope::.ctor()
@@ -1478,76 +1478,76 @@
 		IL_0031: call void [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::RegisterLocalExport(object, string, string)
 		IL_0036: ldarg.0
 		IL_0037: call void [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::MarkEsModule(object)
-		IL_003c: ldarg.1
-		IL_003d: castclass [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate
-		IL_0042: ldstr "./Import_LiveBindings_Cycle_A.mjs"
-		IL_0047: callvirt instance object [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate::Invoke(object)
-		IL_004c: stloc.3
-		IL_004d: ldloc.0
-		IL_004e: ldloc.3
-		IL_004f: stfld object Modules.Import_LiveBindings_Cycle_B/Scope::'*esm-src:./Import_LiveBindings_Cycle_A.mjs'
-		IL_0054: ldc.i4.1
-		IL_0055: newarr [System.Runtime]System.Object
-		IL_005a: dup
+		IL_003c: ldc.i4.1
+		IL_003d: newarr [System.Runtime]System.Object
+		IL_0042: dup
+		IL_0043: ldc.i4.0
+		IL_0044: ldloc.0
+		IL_0045: stelem.ref
+		IL_0046: stloc.3
+		IL_0047: ldloc.3
+		IL_0048: ldc.i4.0
+		IL_0049: ldelem.ref
+		IL_004a: castclass Modules.Import_LiveBindings_Cycle_B/Scope
+		IL_004f: newobj instance void Modules.Import_LiveBindings_Cycle_B/incB/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_B/Scope)
+		IL_0054: ldc.i4.0
+		IL_0055: conv.r8
+		IL_0056: ldstr "incB"
 		IL_005b: ldc.i4.0
-		IL_005c: ldloc.0
-		IL_005d: stelem.ref
-		IL_005e: stloc.s 4
-		IL_0060: ldloc.s 4
-		IL_0062: ldc.i4.0
-		IL_0063: ldelem.ref
-		IL_0064: castclass Modules.Import_LiveBindings_Cycle_B/Scope
-		IL_0069: newobj instance void Modules.Import_LiveBindings_Cycle_B/incB/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_B/Scope)
-		IL_006e: ldc.i4.0
-		IL_006f: conv.r8
-		IL_0070: ldstr "incB"
-		IL_0075: ldc.i4.0
-		IL_0076: ldc.i4.0
-		IL_0077: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_B/incB/FunctionObject>(!!0, float64, string, bool, bool)
-		IL_007c: stloc.1
-		IL_007d: ldstr "Import_LiveBindings_Cycle_B"
-		IL_0082: ldstr "incB"
-		IL_0087: ldloc.1
-		IL_0088: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
-		IL_008d: pop
-		IL_008e: ldc.i4.1
-		IL_008f: newarr [System.Runtime]System.Object
-		IL_0094: dup
-		IL_0095: ldc.i4.0
-		IL_0096: ldloc.0
-		IL_0097: stelem.ref
-		IL_0098: stloc.s 4
-		IL_009a: ldloc.s 4
-		IL_009c: ldc.i4.0
-		IL_009d: ldelem.ref
-		IL_009e: castclass Modules.Import_LiveBindings_Cycle_B/Scope
-		IL_00a3: newobj instance void Modules.Import_LiveBindings_Cycle_B/getAFromB/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_B/Scope)
-		IL_00a8: ldc.i4.0
-		IL_00a9: conv.r8
-		IL_00aa: ldstr "getAFromB"
-		IL_00af: ldc.i4.0
-		IL_00b0: ldc.i4.0
-		IL_00b1: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_B/getAFromB/FunctionObject>(!!0, float64, string, bool, bool)
-		IL_00b6: stloc.2
-		IL_00b7: ldstr "Import_LiveBindings_Cycle_B"
-		IL_00bc: ldstr "getAFromB"
-		IL_00c1: ldloc.2
-		IL_00c2: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
-		IL_00c7: pop
-		IL_00c8: nop
-		IL_00c9: nop
-		IL_00ca: ldloc.0
-		IL_00cb: ldc.r8 10
-		IL_00d4: box [System.Runtime]System.Double
-		IL_00d9: stfld object Modules.Import_LiveBindings_Cycle_B/Scope::b
-		IL_00de: ldstr "Import_LiveBindings_Cycle_B"
-		IL_00e3: ldstr "b"
-		IL_00e8: ldc.r8 10
-		IL_00f1: box [System.Runtime]System.Double
-		IL_00f6: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
-		IL_00fb: pop
-		IL_00fc: nop
-		IL_00fd: ret
+		IL_005c: ldc.i4.0
+		IL_005d: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_B/incB/FunctionObject>(!!0, float64, string, bool, bool)
+		IL_0062: stloc.1
+		IL_0063: ldstr "Import_LiveBindings_Cycle_B"
+		IL_0068: ldstr "incB"
+		IL_006d: ldloc.1
+		IL_006e: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
+		IL_0073: pop
+		IL_0074: ldc.i4.1
+		IL_0075: newarr [System.Runtime]System.Object
+		IL_007a: dup
+		IL_007b: ldc.i4.0
+		IL_007c: ldloc.0
+		IL_007d: stelem.ref
+		IL_007e: stloc.3
+		IL_007f: ldloc.3
+		IL_0080: ldc.i4.0
+		IL_0081: ldelem.ref
+		IL_0082: castclass Modules.Import_LiveBindings_Cycle_B/Scope
+		IL_0087: newobj instance void Modules.Import_LiveBindings_Cycle_B/getAFromB/FunctionObject::.ctor(class Modules.Import_LiveBindings_Cycle_B/Scope)
+		IL_008c: ldc.i4.0
+		IL_008d: conv.r8
+		IL_008e: ldstr "getAFromB"
+		IL_0093: ldc.i4.0
+		IL_0094: ldc.i4.0
+		IL_0095: call !!0 [JavaScriptRuntime]JavaScriptRuntime.Function::InitializeFunctionInstance<class Modules.Import_LiveBindings_Cycle_B/getAFromB/FunctionObject>(!!0, float64, string, bool, bool)
+		IL_009a: stloc.2
+		IL_009b: ldstr "Import_LiveBindings_Cycle_B"
+		IL_00a0: ldstr "getAFromB"
+		IL_00a5: ldloc.2
+		IL_00a6: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
+		IL_00ab: pop
+		IL_00ac: ldarg.1
+		IL_00ad: castclass [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate
+		IL_00b2: ldstr "./Import_LiveBindings_Cycle_A.mjs"
+		IL_00b7: callvirt instance object [JavaScriptRuntime]JavaScriptRuntime.Modules.CommonJS.RequireDelegate::Invoke(object)
+		IL_00bc: stloc.s 4
+		IL_00be: ldloc.0
+		IL_00bf: ldloc.s 4
+		IL_00c1: stfld object Modules.Import_LiveBindings_Cycle_B/Scope::'*esm-src:./Import_LiveBindings_Cycle_A.mjs'
+		IL_00c6: nop
+		IL_00c7: nop
+		IL_00c8: ldloc.0
+		IL_00c9: ldc.r8 10
+		IL_00d2: box [System.Runtime]System.Double
+		IL_00d7: stfld object Modules.Import_LiveBindings_Cycle_B/Scope::b
+		IL_00dc: ldstr "Import_LiveBindings_Cycle_B"
+		IL_00e1: ldstr "b"
+		IL_00e6: ldc.r8 10
+		IL_00ef: box [System.Runtime]System.Double
+		IL_00f4: call object [JavaScriptRuntime]JavaScriptRuntime.Modules.ESM.EsModuleLinker::SetLocalExport(string, string, object)
+		IL_00f9: pop
+		IL_00fa: nop
+		IL_00fb: ret
 	} // end of method Import_LiveBindings_Cycle_B::__js_module_init__
 
 } // end of class Modules.Import_LiveBindings_Cycle_B

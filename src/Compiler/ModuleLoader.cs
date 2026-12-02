@@ -32,6 +32,7 @@ public class ModuleLoader
     private readonly Microsoft.Extensions.Logging.ILogger<ModuleLoader> _diagnosticLogger;
 
     private readonly bool _diagnosticsEnabled;
+    private readonly bool _usesEvalScriptSemantics;
 
     public ModuleLoader(
         CompilerOptions options,
@@ -58,6 +59,7 @@ public class ModuleLoader
         Microsoft.Extensions.Logging.ILogger<ModuleLoader>? diagnosticLogger = null)
     {
         _diagnosticsEnabled = options.DiagnosticsEnabled;
+        _usesEvalScriptSemantics = options.UsesEvalScriptSemantics;
         _runtimeIntrinsicCatalog = runtimeIntrinsicCatalog;
         _validator = new JavaScriptAstValidator(runtimeIntrinsicCatalog);
         _fileSystem = fileSystem;
@@ -701,6 +703,7 @@ public class ModuleLoader
             ModuleRecord = moduleRecord,
             UsesNativeStaticEsm = usesNativeStaticEsm,
             UsesScriptSemantics = parseAsScript,
+            UsesEvalScriptSemantics = parseAsScript && _usesEvalScriptSemantics,
             DeferredSyntaxError = deferredSyntaxError,
             DeferredResolutionError = deferredResolutionError,
             JsonSource = jsonSource,
@@ -3466,7 +3469,7 @@ function __jroc_esm_export(name, getter) {
             return false;
         }
 
-        if (record.HasStaticModuleSyntax)
+        if (module.UsesNativeStaticEsm || record.HasStaticModuleSyntax)
         {
             return false;
         }

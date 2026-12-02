@@ -134,14 +134,30 @@ namespace JavaScriptRuntime
             var callArgs = args ?? System.Array.Empty<object?>();
             if (RuntimeServices.TryCreatePreparedDynamicFunction(callArgs, out var prepared))
                 return prepared!;
-            var (parameterNames, body) = JavaScriptRuntime.Function.PrepareDynamicFunctionSource(callArgs);
+            var (parameters, body) = JavaScriptRuntime.Function.PrepareDynamicFunctionText(callArgs);
+            var context = RuntimeExecutionContext.CurrentOrOverride;
+            if (context?.Services.TryResolve<Jroc.Runtime.IJsDynamicCodeCompiler>(out var compiler) == true
+                && compiler is not null)
+            {
+                var function = compiler.CompileFunction(parameters, body)();
+                if (!CallableOperations.IsCallable(function))
+                {
+                    throw new InvalidOperationException("The dynamic compiler did not return a callable function.");
+                }
+                JavaScriptRuntime.Function.DefineMetadataProperty(function!, "name", "anonymous");
+                if (function is JsFunctionObject jsFunction)
+                {
+                    jsFunction.SourceText = $"function anonymous({parameters}\n) {{\n{body}\n}}";
+                }
+                return function!;
+            }
             if (body.Length == 0)
             {
                 var bodyObject = new EmptyDynamicFunctionBody();
                 BuiltinFunctionVariadic function = bodyObject.Invoke;
                 JavaScriptRuntime.Function.InitializeFunctionInstance(
                     function,
-                    parameterNames.Length,
+                    parameters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length,
                     "anonymous",
                     requiresInvocationContext: false);
                 JavaScriptRuntime.Function.MarkConstructible(function);
@@ -402,7 +418,7 @@ namespace JavaScriptRuntime
         {
             JavaScriptRuntime.Function.ConfigureIntrinsicSurface(_functionConstructorValue);
             JavaScriptRuntime.Math.ConfigureIntrinsicSurface(Math, _objectPrototypeValue);
-            JavaScriptRuntime.Reflect.ConfigureIntrinsicSurface(Reflect);
+            JavaScriptRuntime.Reflect.ConfigureIntrinsicSurface(Reflect, _objectPrototypeValue);
             JavaScriptRuntime.Intl.ConfigureIntrinsicSurface(_intlValue);
             JavaScriptRuntime.Array.ConfigureIntrinsicSurface(_arrayConstructorValue);
             JavaScriptRuntime.Promise.ConfigureIntrinsicPrototype(_promiseConstructorValue, _intrinsics);
@@ -700,6 +716,14 @@ namespace JavaScriptRuntime
             dict.TryAdd(nameof(GlobalThis.Function), Function);
             DefineNonEnumerableDataProperty(nameof(GlobalThis.Function), dict[nameof(GlobalThis.Function)]);
 
+            if (ServiceProvider?.TryResolve<Jroc.Runtime.IJsDynamicCodeCompiler>(out var dynamicCompiler) == true
+                && dynamicCompiler is not null)
+            {
+                var constructor = ShadowRealm.Constructor;
+                dict.TryAdd(nameof(ShadowRealm), constructor);
+                DefineNonEnumerableDataProperty(nameof(ShadowRealm), constructor);
+            }
+
             dict.TryAdd(nameof(GlobalThis.SharedArrayBuffer), SharedArrayBuffer);
             DefineNonEnumerableDataProperty(nameof(GlobalThis.SharedArrayBuffer), dict[nameof(GlobalThis.SharedArrayBuffer)]);
 
@@ -901,6 +925,27 @@ namespace JavaScriptRuntime
             dict.TryAdd("encodeURIComponent", _encodeURIComponentValue);
             DefineNonEnumerableDataProperty("encodeURIComponent", dict["encodeURIComponent"]);
 
+            dict.TryAdd(nameof(escape), GetFunctionValue(nameof(escape)));
+            DefineNonEnumerableDataProperty(nameof(escape), dict[nameof(escape)]);
+            dict.TryAdd(nameof(unescape), GetFunctionValue(nameof(unescape)));
+            DefineNonEnumerableDataProperty(nameof(unescape), dict[nameof(unescape)]);
+
+            if (ServiceProvider?.TryResolve<GlobalThisOptions>(out var globalOptions) == true
+                && globalOptions?.IsShadowRealm == true)
+            {
+                foreach (var hostGlobal in new[]
+                {
+                    nameof(console), nameof(process), nameof(performance), nameof(Buffer),
+                    nameof(AbortController), nameof(AbortSignal), nameof(URL), nameof(URLSearchParams),
+                    nameof(setTimeout), nameof(clearTimeout), nameof(setImmediate), nameof(clearImmediate),
+                    nameof(setInterval), nameof(clearInterval), nameof(gc)
+                })
+                {
+                    PropertyDescriptorStore.Delete(this, hostGlobal);
+                    dict.Remove(hostGlobal);
+                }
+            }
+
             _originalGlobalBindings = new Dictionary<string, object?>(dict, StringComparer.Ordinal);
             ApplyHostGlobalBindings(dict);
         }
@@ -957,6 +1002,8 @@ namespace JavaScriptRuntime
                         nameof(isNaN) => ((Delegate)(Func<object?, bool>)isNaN, 1d),
                         nameof(decodeURI) => ((Delegate)(Func<object?, string>)decodeURI, 1d),
                         nameof(encodeURI) => ((Delegate)(Func<object?, string>)encodeURI, 1d),
+                        nameof(escape) => ((Delegate)(Func<object?, string>)escape, 1d),
+                        nameof(unescape) => ((Delegate)(Func<object?, string>)unescape, 1d),
                         _ => throw new ArgumentOutOfRangeException(
                             nameof(name),
                             functionName,
@@ -995,6 +1042,9 @@ namespace JavaScriptRuntime
 
         internal static bool IsObjectConstructorTarget(Delegate target)
             => target.Equals(_objectConstructorValue);
+
+        internal static bool IsRegExpConstructorTarget(Delegate target)
+            => target.Equals(_regExpConstructorValue);
 
         internal static object? GetIntrinsicConstructorPrototype(
             Delegate target,
@@ -1599,6 +1649,60 @@ namespace JavaScriptRuntime
 
             index += 3;
             return (byte)((high << 4) | low);
+        }
+
+        private static string escape(object? value)
+        {
+            var input = DotNet2JSConversions.ToStringRejectingSymbols(value);
+            var result = new StringBuilder(input.Length);
+            foreach (var unit in input)
+            {
+                if (unit is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9'
+                    or '@' or '*' or '_' or '+' or '-' or '.' or '/')
+                {
+                    result.Append(unit);
+                }
+                else
+                {
+                    result.Append(unit <= '\u00ff' ? "%" : "%u");
+                    result.Append(((int)unit).ToString(unit <= '\u00ff' ? "X2" : "X4", System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+            return result.ToString();
+        }
+
+        private static string unescape(object? value)
+        {
+            var input = DotNet2JSConversions.ToStringRejectingSymbols(value);
+            var result = new StringBuilder(input.Length);
+            for (var index = 0; index < input.Length; index++)
+            {
+                if (input[index] == '%' && index + 2 < input.Length)
+                {
+                    var wide = input[index + 1] == 'u';
+                    var digits = wide ? 4 : 2;
+                    var start = index + (wide ? 2 : 1);
+                    if (start + digits <= input.Length)
+                    {
+                        var unit = 0;
+                        var end = start + digits;
+                        var cursor = start;
+                        while (cursor < end && TryParseHexDigit(input[cursor], out var digit))
+                        {
+                            unit = (unit << 4) + digit;
+                            cursor++;
+                        }
+                        if (cursor == end)
+                        {
+                            result.Append((char)unit);
+                            index = end - 1;
+                            continue;
+                        }
+                    }
+                }
+                result.Append(input[index]);
+            }
+            return result.ToString();
         }
 
         private static bool TryParseHexDigit(char value, out int digit)

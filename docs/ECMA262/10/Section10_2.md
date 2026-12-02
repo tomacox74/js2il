@@ -4,7 +4,7 @@
 
 [Back to Section10](Section10.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-10-07T20:33:17Z
+> Last generated (UTC): 2026-12-01T23:43:01Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -22,7 +22,7 @@
 | 10.2.2 | [[Construct]] ( argumentsList , newTarget ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-ecmascript-function-objects-construct-argumentslist-newtarget) |
 | 10.2.3 | OrdinaryFunctionCreate ( functionPrototype , sourceText , ParameterList , Body , thisMode , env , privateEnv ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-ordinaryfunctioncreate) |
 | 10.2.4 | AddRestrictedFunctionProperties ( F , realm ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-addrestrictedfunctionproperties) |
-| 10.2.4.1 | %ThrowTypeError% ( ) | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-%throwtypeerror%) |
+| 10.2.4.1 | %ThrowTypeError% ( ) | Supported | [tc39.es](https://tc39.es/ecma262/#sec-%throwtypeerror%) |
 | 10.2.5 | MakeConstructor ( F [ , writablePrototype [ , prototype ] ] ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-makeconstructor) |
 | 10.2.6 | MakeClassConstructor ( F ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-makeclassconstructor) |
 | 10.2.7 | MakeMethod ( F , homeObject ) | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-makemethod) |
@@ -51,7 +51,13 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Restricted function caller/arguments properties | Supported with Limitations | [`prototype-rules.js`](../../../tests/Jroc.Test262.Tests/language/expressions/arrow-function/JavaScript/prototype-rules.js)<br>[`restricted-properties.js`](../../../tests/Jroc.Test262.Tests/language/expressions/class/JavaScript/restricted-properties.js) | suite `pr`<br>suite `nightly`<br>`test/language/expressions/arrow-function/prototype-rules.js`<br>`test/language/expressions/class/restricted-properties.js` | JROC installs throwing restricted caller/arguments accessors for the covered non-ordinary callable surfaces, including arrow functions and class constructors. Full %ThrowTypeError% identity/intrinsics coverage remains limited. |
+| Restricted function caller/arguments properties | Supported with Limitations | [`prototype-rules.js`](../../../tests/Jroc.Test262.Tests/language/expressions/arrow-function/JavaScript/prototype-rules.js)<br>[`restricted-properties.js`](../../../tests/Jroc.Test262.Tests/language/expressions/class/JavaScript/restricted-properties.js) | suite `pr`<br>suite `nightly`<br>`test/language/expressions/arrow-function/prototype-rules.js`<br>`test/language/expressions/class/restricted-properties.js` | Restricted caller and arguments properties and the callee property of unmapped arguments objects share a realm-owned, frozen %ThrowTypeError% function with standard name and length descriptors. Separate realms have distinct throwers. |
+
+### 10.2.4.1 ([tc39.es](https://tc39.es/ecma262/#sec-%throwtypeerror%))
+
+| Feature name | Status | Test scripts | test262 evidence | Notes |
+|---|---|---|---|---|
+| Realm-owned %ThrowTypeError% intrinsic | Supported | `tests/Jroc.Test262.Tests/built-ins/ThrowTypeError/RemainingConformanceExecutionTests.cs` |  |  |
 
 ### 10.2.5 ([tc39.es](https://tc39.es/ecma262/#sec-makeconstructor))
 

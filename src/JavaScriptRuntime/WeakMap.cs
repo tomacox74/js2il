@@ -131,7 +131,7 @@ namespace JavaScriptRuntime
                 throw new TypeError("Iterator value must be an object or function");
             }
 
-            var entryType = TypeUtilities.Typeof(entry);
+            var entryType = TypeUtilities.TypeofValue(entry);
             if (entryType != "object" && entryType != "function")
             {
                 throw new TypeError("Iterator value is not an entry object");

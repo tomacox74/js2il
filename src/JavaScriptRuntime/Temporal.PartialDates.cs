@@ -44,7 +44,7 @@ public static partial class Temporal
         {
             throw new RangeError("Temporal.PlainYearMonth is outside its valid range");
         }
-        var result = new TemporalCalendarObject(kind, date.Year, date.Month, date.Day, 0, default, null, 0);
+        var result = new TemporalCalendarObject(kind, date.Year, date.Month, date.Day, 0, default);
         PrototypeChain.SetPrototype(result, GetCalendarObjectPrototype(intrinsics, kind));
         return result;
     }

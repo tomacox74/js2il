@@ -4,13 +4,13 @@
 
 [Back to ECMA-262 index](../Index.md)
 
-> Last generated (UTC): 2026-10-24T01:01:58Z
+> Last generated (UTC): 2026-12-02T00:17:11Z
 
 ## Section
 
 | Section | Title | Status | Spec | Document |
 |---:|---|---|---|---|
-| 14 | ECMAScript Language: Statements and Declarations | Incomplete | [tc39.es](https://tc39.es/ecma262/#sec-ecmascript-language-statements-and-declarations) | [Section14.md](Section14.md) |
+| 14 | ECMAScript Language: Statements and Declarations | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-ecmascript-language-statements-and-declarations) | [Section14.md](Section14.md) |
 
 ## Subsections
 
@@ -33,4 +33,4 @@ The section status is rolled up from these subsection statuses.
 | 14.13 | Labelled Statements | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-labelled-statements) | [Section14_13.md](Section14_13.md) |
 | 14.14 | The throw Statement | Supported | [tc39.es](https://tc39.es/ecma262/#sec-throw-statement) | [Section14_14.md](Section14_14.md) |
 | 14.15 | The try Statement | Supported with Limitations | [tc39.es](https://tc39.es/ecma262/#sec-try-statement) | [Section14_15.md](Section14_15.md) |
-| 14.16 | The debugger Statement | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-debugger-statement) | [Section14_16.md](Section14_16.md) |
+| 14.16 | The debugger Statement | Supported | [tc39.es](https://tc39.es/ecma262/#sec-debugger-statement) | [Section14_16.md](Section14_16.md) |

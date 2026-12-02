@@ -209,6 +209,10 @@ namespace JavaScriptRuntime
                 : TypeUtilities.ToInt32(value);
             var timeoutMs = NormalizeTimeout(timeout);
             var context = RuntimeExecutionContext.CurrentOrOverride;
+            if (context?.Agent.CanSuspend == false)
+            {
+                throw new TypeError("The current JavaScript agent cannot suspend");
+            }
             var backingStore = ((SharedArrayBuffer)view.buffer).BackingStore;
             if (context != null
                 && ReferenceEquals(

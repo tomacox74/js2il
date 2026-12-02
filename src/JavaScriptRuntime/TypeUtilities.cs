@@ -78,6 +78,9 @@ namespace JavaScriptRuntime
         }
         // Minimal typeof implementation for our runtime object shapes
         public static string Typeof(object? value)
+            => value is HtmlDdaObject ? "undefined" : TypeofValue(value);
+
+        internal static string TypeofValue(object? value)
         {
             // JS: typeof null === 'object'; in our model CLR null is 'undefined' and JsNull represents JS null.
             if (value is null) return "undefined";
@@ -323,7 +326,7 @@ namespace JavaScriptRuntime
             {
                 case bool b:
                     return b;
-                case JsNull:
+                case JsNull or HtmlDdaObject:
                     return false;
                 case string s:
                     return s.Length != 0;

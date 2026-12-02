@@ -49,14 +49,20 @@ public sealed partial class HIRToLIRLowerer
                 break;
             case HIRForOfStatement forOfStmt:
                 count += CountYieldExpressionsInExpression(forOfStmt.Iterable);
+                if (forOfStmt.Target is HIRInvalidCallTargetPattern forOfCallTarget)
+                    count += CountYieldExpressionsInExpression(forOfCallTarget.Target);
                 count += CountYieldExpressionsInStatement(forOfStmt.Body);
                 break;
             case HIRForInStatement forInStmt:
                 count += CountYieldExpressionsInExpression(forInStmt.Enumerable);
+                if (forInStmt.Target is HIRInvalidCallTargetPattern forInCallTarget)
+                    count += CountYieldExpressionsInExpression(forInCallTarget.Target);
                 count += CountYieldExpressionsInStatement(forInStmt.Body);
                 break;
             case HIRSwitchStatement switchStmt:
                 count += CountYieldExpressionsInExpression(switchStmt.Discriminant);
+                foreach (var item in switchStmt.LexicalPrologue)
+                    count += CountYieldExpressionsInStatement(item);
                 foreach (var @case in switchStmt.Cases)
                 {
                     if (@case.Test != null)
@@ -139,6 +145,9 @@ public sealed partial class HIRToLIRLowerer
                 break;
             case HIRUpdateExpression updateExpr:
                 count += CountYieldExpressionsInExpression(updateExpr.Argument);
+                break;
+            case HIRInvalidCallTargetExpression invalidTarget:
+                count += CountYieldExpressionsInExpression(invalidTarget.Call);
                 break;
             case HIRPreparedDynamicFunctionExpression preparedFunction:
                 count += CountYieldExpressionsInExpression(preparedFunction.Callee);

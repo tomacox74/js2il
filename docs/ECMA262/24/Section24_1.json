@@ -349,7 +349,7 @@
           "tests/Jroc.Tests/Map/JavaScript/Map_Keys_Values_Entries.js",
           "tests/Jroc.Tests/Map/JavaScript/Map_Symbol_Iterator.js"
         ],
-        "notes": "The methods are exposed on the public Map.prototype surface and return native iterator objects with .next()."
+        "notes": "The methods return live native iterators. Deletions and clear do not advance active iterators past unvisited entries; newly inserted entries can be observed before exhaustion."
       },
       {
         "clause": "24.1.3.5",
@@ -357,9 +357,10 @@
         "status": "Supported",
         "specUrl": "https://tc39.es/ecma262/#sec-map.prototype.foreach",
         "testScripts": [
-          "tests/Jroc.Tests/Map/JavaScript/Map_ForEach_Basic.js"
+          "tests/Jroc.Tests/Map/JavaScript/Map_ForEach_Basic.js",
+          "tests/Jroc.Test262.Tests/built-ins/Map/prototype/forEach/RemainingConformanceExecutionTests.cs"
         ],
-        "notes": "forEach invokes the callback in insertion order with (value, key, map) arguments and honors the optional thisArg."
+        "notes": "forEach invokes the callback in insertion order with (value, key, map) and honors thisArg. It skips deleted entries and visits entries appended during traversal, including keys deleted and then reinserted."
       },
       {
         "clause": "24.1.3.7",

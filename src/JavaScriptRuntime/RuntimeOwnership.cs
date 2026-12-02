@@ -149,6 +149,8 @@ internal sealed class RuntimeAgent : IDisposable
 
     internal RuntimeAgentSymbolRegistry SymbolRegistry { get; }
 
+    internal bool CanSuspend { get; set; } = true;
+
     internal CancellationToken ShutdownToken => Scheduling.ShutdownToken;
 
     internal bool IsDisposed

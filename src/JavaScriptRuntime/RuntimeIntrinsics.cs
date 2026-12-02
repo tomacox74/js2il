@@ -21,6 +21,7 @@ internal enum RuntimeIntrinsicSlot
     ObjectPrototype,
     FunctionPrototype,
     FunctionRestrictedPropertiesPrototype,
+    ThrowTypeError,
     ArrayImmutablePrototype,
     ArrayPrototype,
     ArrayIteratorPrototype,
@@ -91,6 +92,7 @@ internal enum RuntimeIntrinsicSlot
     TemporalZonedDateTimeConstructor,
     TemporalZonedDateTimePrototype,
     RegExpPrototype,
+    RegExpLegacyMatchState,
     RegExpStringIteratorPrototype,
     IteratorPrototype,
     IteratorAdapterPrototype,
@@ -107,6 +109,10 @@ internal enum RuntimeIntrinsicSlot
     UrlSearchParamsIteratorPrototype,
     AbortControllerPrototype,
     AbortSignalPrototype,
+    AbstractModuleSourceConstructor,
+    AbstractModuleSourcePrototype,
+    ShadowRealmConstructor,
+    ShadowRealmPrototype,
 
     Count
 }

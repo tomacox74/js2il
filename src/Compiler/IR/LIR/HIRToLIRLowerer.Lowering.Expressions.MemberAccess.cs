@@ -521,7 +521,7 @@ public sealed partial class HIRToLIRLowerer
     /// <summary>
     /// Loads the current value of a variable, handling both captured and non-captured variables.
     /// </summary>
-    private bool TryLoadVariable(BindingInfo binding, out TempVariable result)
+    private bool TryLoadVariable(BindingInfo binding, out TempVariable result, bool resolveBoundWith = true)
     {
         result = default;
 
@@ -627,7 +627,8 @@ public sealed partial class HIRToLIRLowerer
             result = CreateTempVariable();
             _methodBodyIR.Instructions.Add(new LIRLoadScopeField(activeScopeTemp, binding, activeFieldId, activeScopeId, result));
             DefineTempStorage(result, GetPreferredBindingReadStorage(binding));
-            result = EmitResolveWithBindingOrDefault(binding, result);
+            if (resolveBoundWith)
+                result = EmitResolveWithBindingOrDefault(binding, result);
             return true;
         }
 
@@ -688,7 +689,8 @@ public sealed partial class HIRToLIRLowerer
                             result = CreateTempVariable();
                             _methodBodyIR.Instructions.Add(new LIRLoadLeafScopeField(binding, storage.Field, storage.DeclaringScope, result));
                             DefineTempStorage(result, GetPreferredBindingReadStorage(binding));
-                            result = EmitResolveWithBindingOrDefault(binding, result);
+                            if (resolveBoundWith)
+                                result = EmitResolveWithBindingOrDefault(binding, result);
                             return true;
                         }
                         break;
@@ -704,7 +706,8 @@ public sealed partial class HIRToLIRLowerer
                             var parentIndex = AdjustParentScopeFieldIndexForCurrentMethod(storage.ParentScopeIndex);
                             _methodBodyIR.Instructions.Add(new LIRLoadParentScopeField(binding, storage.Field, storage.DeclaringScope, parentIndex, result));
                             DefineTempStorage(result, GetPreferredBindingReadStorage(binding));
-                            result = EmitResolveWithBindingOrDefault(binding, result);
+                            if (resolveBoundWith)
+                                result = EmitResolveWithBindingOrDefault(binding, result);
                             return true;
                         }
                         break;

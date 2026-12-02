@@ -257,10 +257,11 @@ static ScreeningResult Screen(string root, ScreeningCandidate candidate, string 
             $"Native compile-negative type verification for {metadata.NegativeType ?? "an unspecified error"} is not available.");
     }
 
-    if (metadata.Flags.Contains("raw", StringComparer.Ordinal))
+    if (metadata.Flags.Contains("raw", StringComparer.Ordinal)
+        && (metadata.Includes.Count > 0 || metadata.Flags.Contains("async", StringComparer.Ordinal)))
     {
         return Result("unsupported", "harness-gap", "capability",
-            "Raw fixtures bypass the native harness injection contract.");
+            "Raw fixtures with includes or asynchronous completion are not supported.");
     }
 
     var missingDependencies = FindMissingRelativeDependencies(sourcePath, source);

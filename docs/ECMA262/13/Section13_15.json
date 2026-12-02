@@ -303,7 +303,16 @@
         "testScripts": [
           "tests/Jroc.Test262.Tests/language/expressions/ExpressionSyntaxConformance7BatchParseTests.cs"
         ],
-        "notes": "The native Test262 harness verifies 96 additional pinned parse-negative fixtures: five invalid assignment targets and 91 invalid parenthesized or expression-form assignment targets. They are preserved upstream fixtures and require no compiler, runtime, or harness change."
+        "notes": "The native Test262 harness verifies 96 additional pinned parse-negative fixtures: five invalid assignment targets and 91 invalid parenthesized or expression-form assignment targets."
+      },
+      {
+        "clause": "13.15.1",
+        "feature": "Annex B call expressions as invalid assignment targets",
+        "status": "Supported",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/language/expressions/assignmenttargettype/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "Where sloppy code permits a call in an assignment, update, or for-in/of target, it evaluates the call and throws ReferenceError before coercing the result or evaluating an assignment's right-hand side."
       }
     ]
   }

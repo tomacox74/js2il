@@ -402,7 +402,7 @@ namespace JavaScriptRuntime
                 return true;
             }
 
-            var valueType = TypeUtilities.Typeof(value);
+            var valueType = TypeUtilities.TypeofValue(value);
             return valueType != "object" && valueType != "function";
         }
 
@@ -1176,12 +1176,11 @@ namespace JavaScriptRuntime
             if (ReferenceEquals(a, b))
                 return true;
 
-            // JavaScript null/undefined special-case: null == undefined is true,
-            // but null/undefined are not equal to any other value.
             var aIsNullish = a == null || a is JsNull;
             var bIsNullish = b == null || b is JsNull;
             if (aIsNullish || bIsNullish)
-                return aIsNullish && bIsNullish;
+                return (aIsNullish && (bIsNullish || b is HtmlDdaObject))
+                    || (bIsNullish && a is HtmlDdaObject);
 
             // Type coercion: compare as numbers if both can be numeric
             // Note: JavaScript uses IEEE 754 floating-point comparison semantics where
@@ -1524,7 +1523,7 @@ namespace JavaScriptRuntime
         {
             if (value == null)
                 return false;
-            if (value is JsNull)
+            if (value is JsNull or HtmlDdaObject)
                 return false;
             if (value is bool b)
                 return b;

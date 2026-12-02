@@ -629,13 +629,13 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void Validate_DebuggerStatement_ReportsError()
+    public void Validate_DebuggerStatement_IsValid()
     {
         var js = "function test() { debugger; }";
         var ast = ParseStrict(js);
         var result = _validator.Validate(ast);
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.Contains("'debugger' statement"));
+        Assert.True(result.IsValid);
+        Assert.Empty(result.Errors);
     }
 
     [Fact]

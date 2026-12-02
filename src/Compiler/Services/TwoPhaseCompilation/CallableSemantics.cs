@@ -38,6 +38,8 @@ public sealed record CallableSemantics
 
     public bool HasNestedArrowLexicalContext { get; init; }
 
+    public bool HasDeferredTailCall { get; init; }
+
     public bool NestedArrowUsesThis { get; init; }
 
     public bool NestedArrowUsesNewTarget { get; init; }
@@ -103,6 +105,11 @@ public sealed record CallableSemantics
             UsesSuper = requirements.UsesSuper,
             UsesPrivateNames = requirements.UsesPrivateNames
                 || nestedArrowRequirements.UsesPrivateNames,
+            HasDeferredTailCall = !isAsync && !isGenerator
+                && (hasRestrictedFunctionProperties || callableKind == CallableKind.Arrow)
+                && (requirements.HasDeferredTailCall
+                    || callable is ArrowFunctionExpression { Body: Expression expression }
+                        && HasDeferredTailCallIn(expression)),
             NestedArrowUsesThis = nestedArrowRequirements.UsesThis,
             NestedArrowUsesNewTarget =
                 nestedArrowRequirements.UsesNewTarget,
@@ -175,6 +182,8 @@ public sealed record CallableSemantics
                 PrivateIdentifier => requirements with { UsesPrivateNames = true },
                 CallExpression { Callee: Identifier { Name: "eval" } } =>
                     requirements with { UsesThis = true, UsesNewTarget = true },
+                ReturnStatement { Argument: { } argument } when HasDeferredTailCallIn(argument) =>
+                    requirements with { HasDeferredTailCall = true },
                 _ => requirements
             };
 
@@ -184,6 +193,24 @@ public sealed record CallableSemantics
             }
         }
     }
+
+    private static bool HasDeferredTailCallIn(Expression expression)
+        => expression switch
+        {
+            ParenthesizedExpression parentheses => HasDeferredTailCallIn(parentheses.Expression),
+            TaggedTemplateExpression => true,
+            CallExpression call => IsCallResult(call.Callee),
+            ConditionalExpression conditional => HasDeferredTailCallIn(conditional.Consequent)
+                || HasDeferredTailCallIn(conditional.Alternate),
+            LogicalExpression logical => HasDeferredTailCallIn(logical.Right),
+            SequenceExpression sequence when sequence.Expressions.Count != 0
+                => HasDeferredTailCallIn(sequence.Expressions[^1]),
+            _ => false
+        };
+
+    private static bool IsCallResult(Expression expression)
+        => expression is CallExpression
+            || expression is ParenthesizedExpression parentheses && IsCallResult(parentheses.Expression);
 
     private static CallableRequirements AnalyzeNestedArrowLexicalContext(
         Node? root)
@@ -247,5 +274,6 @@ public sealed record CallableSemantics
         bool UsesThis = false,
         bool UsesNewTarget = false,
         bool UsesSuper = false,
-        bool UsesPrivateNames = false);
+        bool UsesPrivateNames = false,
+        bool HasDeferredTailCall = false);
 }

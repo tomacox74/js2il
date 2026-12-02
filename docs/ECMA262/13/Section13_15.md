@@ -4,7 +4,7 @@
 
 [Back to Section13](Section13.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-10-17T02:29:17Z
+> Last generated (UTC): 2026-12-02T00:22:00Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -40,7 +40,8 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Assignment-target early-error conformance expansion | Supported with Limitations | `tests/Jroc.Test262.Tests/language/expressions/ExpressionSyntaxConformance7BatchParseTests.cs` |  | The native Test262 harness verifies 96 additional pinned parse-negative fixtures: five invalid assignment targets and 91 invalid parenthesized or expression-form assignment targets. They are preserved upstream fixtures and require no compiler, runtime, or harness change. |
+| Annex B call expressions as invalid assignment targets | Supported | `tests/Jroc.Test262.Tests/annexB/language/expressions/assignmenttargettype/RemainingConformanceExecutionTests.cs` |  | Where sloppy code permits a call in an assignment, update, or for-in/of target, it evaluates the call and throws ReferenceError before coercing the result or evaluating an assignment's right-hand side. |
+| Assignment-target early-error conformance expansion | Supported with Limitations | `tests/Jroc.Test262.Tests/language/expressions/ExpressionSyntaxConformance7BatchParseTests.cs` |  | The native Test262 harness verifies 96 additional pinned parse-negative fixtures: five invalid assignment targets and 91 invalid parenthesized or expression-form assignment targets. |
 | Computed property/index assignment (obj[index] = value; arr[i] = value) | Supported | [`Variable_AssignmentTargets_MemberAndIndex.js`](../../../tests/Jroc.Tests/Variable/JavaScript/Variable_AssignmentTargets_MemberAndIndex.js) | `test/language/expressions/assignment/target-member-computed-reference.js` | Supports computed MemberExpression assignment via JavaScriptRuntime.Object.SetItem(obj, index, value). Works for object literals (ExpandoObject), JavaScriptRuntime.Array index writes (including extending length), and Int32Array index writes. Simple assignments now preserve the spec-required evaluation order by resolving the base reference and computed key before evaluating the right-hand side. |
 | Destructuring assignment ({a} = obj; [a] = arr) | Supported | [`Variable_DestructuringAssignment_Basic.js`](../../../tests/Jroc.Tests/Variable/JavaScript/Variable_DestructuringAssignment_Basic.js) |  | Supports destructuring assignment expressions with object/array patterns. Applies defaults when extracted values are undefined and supports rest elements/properties. The overall assignment expression evaluates to the RHS value. |
 | Import calls are invalid assignment targets | Supported | `tests/Jroc.Test262.Tests/language/expressions/assignmenttargettype/AssignmentTargetTypeCompletionExecutionTests.cs` |  | Direct and parenthesized import calls are rejected as assignment targets under the Module parse goal. Parse-negative coverage also rejects source-phase and deferred import-call forms; this does not claim execution support for those proposals. |

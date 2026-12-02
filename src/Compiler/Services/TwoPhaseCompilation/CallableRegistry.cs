@@ -108,6 +108,40 @@ public interface ICallableDeclarationReader
 public sealed class CallableRegistry : ICallableCatalog, ICallableDeclarationWriter, ICallableDeclarationReader
 {
     private readonly ConcurrentDictionary<CallableId, CallableInfo> _callables = new();
+    private readonly HashSet<CallableId> _deferredTailCallResults = new();
+
+    internal bool MayReturnDeferredTailCall(CallableId callable)
+        => _deferredTailCallResults.Contains(callable);
+
+    internal void PlanDeferredTailCallResults(CallableDependencyGraph graph)
+    {
+        var pending = new Queue<CallableId>(
+            graph.NodesInStableOrder.Where(callable => callable.Semantics.HasDeferredTailCall));
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        // A direct CLR tail call can forward the deferred result unchanged to its own caller.
+        var callers = graph.Edges
+            .SelectMany(entry => entry.Value.Select(callee => (Callee: callee, Caller: entry.Key)))
+            .ToLookup(edge => edge.Callee, edge => edge.Caller);
+        while (pending.TryDequeue(out var callable))
+        {
+            if (callable.Kind is not (CallableKind.FunctionDeclaration or CallableKind.FunctionExpression or CallableKind.Arrow)
+                || callable.Semantics.IsAsync || callable.Semantics.IsGenerator
+                || GetSignature(callable)?.ReturnClrType is { } returnType && returnType != typeof(object)
+                || !_deferredTailCallResults.Add(callable))
+            {
+                continue;
+            }
+
+            foreach (var caller in callers[callable])
+            {
+                pending.Enqueue(caller);
+            }
+        }
+    }
 
     // O(1) lookup index from AST node to CallableId (populated during discovery)
     private Dictionary<Node, CallableId>? _callableByAstNode;

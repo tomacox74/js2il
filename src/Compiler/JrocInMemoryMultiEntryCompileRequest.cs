@@ -31,6 +31,9 @@ public sealed record JrocInMemoryMultiEntryCompileRequest(IReadOnlyList<JrocInMe
     public bool AnalyzeUnused { get; init; }
     public bool CollectCompilationCoverage { get; init; }
 
+    internal bool CaptureScriptCompletion { get; init; }
+    internal bool UsesEvalScriptSemantics { get; init; }
+
     public bool GenerateModuleExportContracts { get; init; } = true;
 
     public bool AssumeUnmodifiedHostGlobals { get; init; }

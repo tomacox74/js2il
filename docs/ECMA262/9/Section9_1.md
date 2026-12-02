@@ -4,7 +4,7 @@
 
 [Back to Section9](Section9.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-10-25T02:53:21Z
+> Last generated (UTC): 2026-12-02T00:21:59Z
 
 JROC implements environment semantics through compiler-managed scope instances, realm-owned global lexical bindings, object-backed with environments and native ESM binding cells rather than literal ECMA-262 Environment Record objects. General eval, host module loading hooks and full general asynchronous cyclic-module semantics remain limited or unsupported.
 
@@ -103,7 +103,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Global Environment Records (script/CommonJS global bindings) | Supported with Limitations | [`CommonJS_FunctionDeclaration_Hoisting_BeforeUse.js`](../../../tests/Jroc.Tests/CommonJS/JavaScript/CommonJS_FunctionDeclaration_Hoisting_BeforeUse.js)<br>`tests/Jroc.Tests/RuntimeExecutionContextTests.cs`<br>`tests/Jroc.Tests/ValidatorTests.cs` |  | Script-mode declarations use realm-owned lexical bindings and declared-name sets, separate from GlobalThis properties. Global declaration instantiation checks lexical conflicts, restricted properties and global-object extensibility. CommonJS wrappers and ESM modules have separate module-local bindings. General eval-driven declaration instantiation remains unsupported. |
+| Global Environment Records (script/CommonJS global bindings) | Supported with Limitations | [`CommonJS_FunctionDeclaration_Hoisting_BeforeUse.js`](../../../tests/Jroc.Tests/CommonJS/JavaScript/CommonJS_FunctionDeclaration_Hoisting_BeforeUse.js)<br>`tests/Jroc.Tests/RuntimeExecutionContextTests.cs`<br>`tests/Jroc.Tests/ValidatorTests.cs`<br>`tests/Jroc.Test262.Tests/language/identifier-resolution/RemainingConformanceExecutionTests.cs` |  | Script-mode declarations use realm-owned lexical bindings and declared-name sets, separate from GlobalThis properties. Global declaration instantiation checks lexical conflicts, restricted properties and global-object extensibility. Strict assignments resolve a global reference before evaluating the right-hand side, so assignment to an unresolvable reference still throws if the right-hand side creates that global. CommonJS wrappers and ESM modules have separate module-local bindings. General eval-driven declaration instantiation remains unsupported. |
 
 ### 9.1.1.5 ([tc39.es](https://tc39.es/ecma262/#sec-module-environment-records))
 

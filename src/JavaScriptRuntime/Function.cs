@@ -20,6 +20,25 @@ public static class Function
     private static readonly BuiltinFunction0 _restrictedPropertyThrower =
         static _ => throw new TypeError("Cannot access restricted function property");
 
+    internal static JsFunctionObject RestrictedPropertyThrower
+    {
+        get
+        {
+            var prototype = Prototype;
+            return RuntimeIntrinsics.Current.GetOrCreate(
+                RuntimeIntrinsicSlot.ThrowTypeError,
+                static () => new BuiltinDelegateFunctionAdapter(_restrictedPropertyThrower),
+                thrower =>
+                {
+                    using var _ = PropertyDescriptorStore.BeginIntrinsicInitialization();
+                    PrototypeChain.InitializePrototype(thrower, prototype);
+                    DefineMetadataProperty(thrower, "length", 0d);
+                    DefineMetadataProperty(thrower, "name", string.Empty);
+                    ObjectRuntime.freeze(thrower);
+                });
+        }
+    }
+
     /// <summary>
     /// This realm's <c>%Function.prototype%</c>. Realm-owned (issue #1824): the object
     /// is published into the realm's intrinsic slot before its own methods are wired,
@@ -173,13 +192,14 @@ public static class Function
 
     private static void DefineRestrictedProperty(object target, string propertyName)
     {
+        var thrower = RestrictedPropertyThrower;
         PropertyDescriptorStore.DefineOrUpdate(target, propertyName, new JsPropertyDescriptor
         {
             Kind = JsPropertyDescriptorKind.Accessor,
             Enumerable = false,
             Configurable = true,
-            Get = _restrictedPropertyThrower,
-            Set = _restrictedPropertyThrower
+            Get = thrower,
+            Set = thrower
         });
     }
 
@@ -347,6 +367,12 @@ public static class Function
 
         private static object? PrototypeToString(object? thisArgument)
         {
+            if (thisArgument is JsFunctionObject function
+                && (function.SourceText ?? ObjectMethodSources.GetSource(function.GetType())) is { } source)
+            {
+                return source;
+            }
+
             if (CallableOperations.IsCallable(thisArgument))
             {
                 var name = ObjectRuntime.GetProperty(thisArgument!, "name") as string
@@ -502,7 +528,7 @@ public static class Function
                 : boundArgs.ToArray();
             var bound = new BoundFunctionObject(target, thisArg, copiedArguments);
 
-            var boundLength = ComputeBoundFunctionLength(target, copiedArguments.Length);
+            var boundLength = ComputeCopiedFunctionLength(target, copiedArguments.Length);
             var targetName = ObjectRuntime.GetProperty(target, "name") as string ?? string.Empty;
             InitializeFunctionInstance(
                 bound,
@@ -518,7 +544,7 @@ public static class Function
         /// from the target's own "length" (0 when absent or not a Number), applying
         /// ToIntegerOrInfinity and subtracting the bound-argument count, floored at 0.
         /// </summary>
-        private static double ComputeBoundFunctionLength(object target, int boundArgumentCount)
+        internal static double ComputeCopiedFunctionLength(object target, int boundArgumentCount = 0)
         {
             if (target is JsClassConstructorObject classConstructor)
             {
@@ -791,7 +817,14 @@ public static class Function
             object?[] args,
             string functionKind = "function")
         {
-            var sources = args.Select(DotNet2JSConversions.ToString).ToArray();
+            var (parameters, body) = PrepareDynamicFunctionText(args, functionKind);
+            return (parameters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), body);
+        }
+
+        internal static (string Parameters, string Body) PrepareDynamicFunctionText(
+            object?[] args, string functionKind = "function")
+        {
+            var sources = args.Select(DotNet2JSConversions.ToStringRejectingSymbols).ToArray();
             foreach (var source in sources)
             {
                 // Hashbang comments belong only to the beginning of a Script or Module,
@@ -810,10 +843,7 @@ public static class Function
             ValidateSource(string.Empty, body);
             ValidateSource(parameters, body);
 
-            var parameterNames = sources.Length <= 1
-                ? System.Array.Empty<string>()
-                : parameters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            return (parameterNames, body);
+            return (parameters, body);
 
             void ValidateSource(string parameterSource, string bodySource)
             {
@@ -1122,6 +1152,9 @@ public static class Function
 
             if (GlobalThis.IsSymbolConstructorTarget(constructor.Target))
                 throw new TypeError("Symbol is not a constructor");
+
+            if (GlobalThis.IsRegExpConstructorTarget(constructor.Target))
+                return RegExp.Construct(constructor, newTarget ?? constructor, arguments);
 
             if (JavaScriptRuntime.Number.IsNumberConstructor(
                     constructor.Target))

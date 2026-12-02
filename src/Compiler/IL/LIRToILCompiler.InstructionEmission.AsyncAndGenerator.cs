@@ -386,7 +386,7 @@ internal sealed partial class LIRToILCompiler
                         // For pending promises, it throws NotSupportedException.
 
                         // Load the awaited value
-                        EmitLoadTemp(awaitInstr.AwaitedValue, ilEncoder, allocation, methodDescriptor);
+                        EmitLoadTempAsObject(awaitInstr.AwaitedValue, ilEncoder, allocation, methodDescriptor);
 
                         // Call Promise.AwaitValue(awaited) -> returns the resolved value
                         var awaitValueRef = _memberRefRegistry.GetOrAddMethod(
@@ -432,7 +432,7 @@ internal sealed partial class LIRToILCompiler
                         ilEncoder.LoadLocal(0);
 
                         // awaited value
-                        EmitLoadTemp(awaitInstr.AwaitedValue, ilEncoder, allocation, methodDescriptor);
+                        EmitLoadTempAsObject(awaitInstr.AwaitedValue, ilEncoder, allocation, methodDescriptor);
 
                         // scopesArray
                         EmitLoadScopesArray(ilEncoder, methodDescriptor);

@@ -6,6 +6,19 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
+- test262: verify 786 more pinned cases and record 85
+  unsupported `eval` cases. Add legacy string and percent-escape helpers and
+  Annex B HTMLDDA semantics; fix realm-owned restricted accessors, live Map
+  traversal, Promise.try rejection values, and the Reflect prototype.
+  Add legacy RegExp.compile, match accessors, and non-Unicode escape handling.
+  Support sloppy Annex B function bindings and for-in initializers, preserve
+  reference evaluation order, and reject missing exports of empty ES modules.
+  Add opt-in hosted dynamic Function and ShadowRealm support, preserve
+  computed object method source, extend proper tail calls, correct cyclic
+  module function availability and primitive top-level await, and use host
+  time-zone rules for Temporal ISO-relative calculations. All 871 cases
+  previously without a published result now have a passing or documented
+  unsupported outcome.
 - test262: add 500 pinned cases: 72 passing Object, Proxy, and Symbol cases
   and 428 explicit `eval` skips, including 417 Annex B cases. Fix Object
   subclass construction and Symbol constructor behavior, and use same-agent

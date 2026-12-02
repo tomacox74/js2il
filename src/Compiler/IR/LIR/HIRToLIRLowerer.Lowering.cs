@@ -9,12 +9,43 @@ namespace Jroc.IR;
 
 public sealed partial class HIRToLIRLowerer
 {
+    private bool _captureScriptCompletion;
+
+    private TempVariable EmitScriptCompletion(TempVariable? value = null)
+    {
+        if (value is null)
+        {
+            var undefined = CreateTempVariable();
+            _methodBodyIR.Instructions.Add(new LIRConstUndefined(undefined));
+            DefineTempStorage(undefined, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+            value = undefined;
+        }
+
+        var previous = CreateTempVariable();
+        _methodBodyIR.Instructions.Add(new LIRCallRuntimeServicesStatic(
+            nameof(JavaScriptRuntime.RuntimeServices.ExchangeDynamicScriptCompletion),
+            [EnsureObject(value.Value)], previous, [typeof(object)]));
+        DefineTempStorage(previous, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+        return previous;
+    }
+
     private bool TryLowerStatement(HIRStatement statement)
     {
         var lirInstructions = _methodBodyIR.Instructions;
 
+        if (_captureScriptCompletion && statement is HIRWithStatement or HIRSwitchStatement or HIRTryStatement
+            or HIRIfStatement or HIRForStatement or HIRForOfStatement or HIRForInStatement
+            or HIRWhileStatement or HIRDoWhileStatement)
+        {
+            EmitScriptCompletion();
+        }
+
         switch (statement)
         {
+            case HIRAnnexBFunctionBindingCopy copy:
+                // This targets two environment records directly, not a with-object property.
+                return TryLoadVariable(copy.LexicalBinding, out var function, resolveBoundWith: false)
+                    && TryStoreToBinding(copy.VariableBinding, function, out _);
             case HIRDisposeResourcesStatement disposal:
                 return TryLowerDisposeResources(disposal);
             case HIRClassDecorationApplicationStatement decoration:
@@ -185,6 +216,13 @@ public sealed partial class HIRToLIRLowerer
                 }
             case HIRExpressionStatement exprStmt:
                 {
+                    if (exprStmt.CaptureScriptCompletion)
+                    {
+                        if (!TryLowerExpression(exprStmt.Expression, out var completion))
+                            return false;
+                        EmitScriptCompletion(completion);
+                        return true;
+                    }
                     // Lower the expression and discard the result
                     if (!TryLowerExpressionDiscardResult(exprStmt.Expression))
                     {

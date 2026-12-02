@@ -252,6 +252,8 @@ public static class Test262HostRuntimeIntrinsics
             ? Unsupported262("$262.evalScript")
             : CreateFunction((Func<object?, object?>)scripts.Evaluate, "evalScript", 1));
         ObjectRuntime.SetItem(result, "gc", Unsupported262("$262.gc"));
+        ObjectRuntime.SetItem(result, "IsHTMLDDA", new HtmlDdaObject());
+        ObjectRuntime.SetItem(result, "AbstractModuleSource", JavaScriptRuntime.Modules.ESM.AbstractModuleSource.Constructor);
         ObjectRuntime.SetItem(result, "agent", (agents ?? new Test262AgentHelpers()).CreateAgentObject(atomicsHelper));
         return result;
     }
@@ -272,11 +274,22 @@ public static class Test262HostRuntimeIntrinsics
             ?? throw new InvalidOperationException("$262.createRealm requires an active test262 realm.");
         var realm = caller.Agent.CreateRealm();
         RuntimeServices.ConfigureServiceProvider(realm.Services);
+        if (caller.Services.TryResolve<Jroc.Runtime.IJsDynamicCodeCompiler>(out var compiler) && compiler is not null)
+        {
+            realm.Services.RegisterInstance<Jroc.Runtime.IJsDynamicCodeCompiler>(compiler);
+        }
         var context = RuntimeExecutionContext.GetOrCreate(realm.Services);
         using var scope = context.EnterAsRoot();
 
         var result = new JsObject();
         ObjectRuntime.SetItem(result, "global", context.GetOrCreateGlobalObject());
+        if (compiler is not null)
+        {
+            ObjectRuntime.SetItem(result, "evalScript", CreateFunction(
+                (Func<object?, object?>)(source => compiler.CompileScript(DotNet2JSConversions.ToStringRejectingSymbols(source))()),
+                "evalScript",
+                1));
+        }
         return result;
     }
 

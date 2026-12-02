@@ -676,6 +676,11 @@ internal sealed class JsRuntimeInstance : IDisposable
                         serviceProvider.RegisterInstance<IChildProcessLauncher>(
                             _options.ChildProcessLauncher);
                     }
+
+                    if (_options?.DynamicCodeCompiler is { } dynamicCodeCompiler)
+                    {
+                        serviceProvider.RegisterInstance<IJsDynamicCodeCompiler>(dynamicCodeCompiler);
+                    }
                 },
                 suppressInheritedExecutionContext: true);
             _agent = lifecycle.Agent;

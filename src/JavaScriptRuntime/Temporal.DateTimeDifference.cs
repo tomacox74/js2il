@@ -15,9 +15,9 @@ public static partial class Temporal
 
     private static TemporalDuration DifferencePlainDateTime(TemporalCalendarObject from, object? other,
         object? suppliedOptions, RuntimeIntrinsics intrinsics, bool since)
-        => DifferenceFixedCivilDateTimes(from, ToTemporalDateTime(other, null, intrinsics), suppliedOptions, since);
+        => DifferenceCivilDateTimes(from, ToTemporalDateTime(other, null, intrinsics), suppliedOptions, since);
 
-    private static TemporalDuration DifferenceFixedCivilDateTimes(TemporalCalendarObject from, TemporalCalendarObject to,
+    private static TemporalDuration DifferenceCivilDateTimes(TemporalCalendarObject from, TemporalCalendarObject to,
         object? suppliedOptions, bool since)
     {
         var zoned = from.Kind == "ZonedDateTime";
@@ -25,13 +25,43 @@ public static partial class Temporal
         var smallest = smallestName is null ? DateTimeNanosecondUnit : ParseDateTimeDifferenceUnit(smallestName);
         var largest = largestName is null or "auto" ? System.Math.Min(zoned ? DateTimeClockStart : DateTimeDayUnit, smallest)
             : ParseDateTimeDifferenceUnit(largestName);
-        return DifferenceFixedCivilDateTimes(from, to, largest, smallest, increment, mode, since);
+        return DifferenceCivilDateTimes(from, to, largest, smallest, increment, mode, since);
     }
 
-    private static TemporalDuration DifferenceFixedCivilDateTimes(TemporalCalendarObject from, TemporalCalendarObject to,
+    private static ISODateDifference DifferenceZonedDatePart(TemporalCalendarObject from, ISODate originDate,
+        BigInteger targetEpoch, DateUnit largest)
+    {
+        var sign = (targetEpoch - from.EpochNanoseconds).Sign;
+        if (sign == 0)
+        {
+            return default;
+        }
+        var zone = from.TimeZone!;
+        var originDays = ISODaysFromEpoch(originDate);
+        var (days, _) = SplitEpochAtOffset(targetEpoch, zone.OffsetAt(targetEpoch));
+        // A date part must not leave a time remainder with the opposite sign.
+        // On a transition, wall-clock ordering alone cannot decide this.
+        while ((days - originDays) * sign > 0)
+        {
+            var anchor = zone.ResolveLocal(new BigInteger(days) * NanosecondsPerDay + from.Time.Nanoseconds);
+            if ((targetEpoch - anchor).Sign != -sign)
+            {
+                return DifferenceISODates(originDate, ISODateFromEpochDays(days), largest);
+            }
+            days -= sign;
+        }
+        return default;
+    }
+
+    private static BigInteger ZonedDateAnchor(TemporalCalendarObject from, long days, long originDays)
+        => days == originDays ? from.EpochNanoseconds
+            : from.TimeZone!.ResolveLocal(new BigInteger(days) * NanosecondsPerDay + from.Time.Nanoseconds);
+
+    private static TemporalDuration DifferenceCivilDateTimes(TemporalCalendarObject from, TemporalCalendarObject to,
         int largest, int smallest, long increment, TemporalRoundingMode mode, bool since)
     {
         var zoned = from.Kind == "ZonedDateTime";
+        var named = from.TimeZone?.IsNamed == true;
         if (largest > smallest)
         {
             throw new RangeError("Temporal largestUnit is smaller than smallestUnit");
@@ -40,7 +70,7 @@ public static partial class Temporal
         {
             ValidateTimeRoundingIncrement(increment, (TimeUnit)(smallest - DateTimeClockStart), false);
         }
-        if (zoned && largest <= DateTimeDayUnit && from.TimeZoneId != to.TimeZoneId)
+        if (zoned && largest <= DateTimeDayUnit && !SameTimeZone(from, to))
         {
             throw new RangeError("Temporal.ZonedDateTime calendar differences require matching time zones");
         }
@@ -66,10 +96,13 @@ public static partial class Temporal
         }
 
         ISODateDifference DatePart(BigInteger delta)
-            => DifferenceISODates(originDate, ISODateFromEpochDays(originDays + (long)(delta / NanosecondsPerDay)),
-                (DateUnit)largest);
-        BigInteger Anchor(ISODateDifference part)
-            => new BigInteger(AddISODateDifference(originDate, part) - originDays) * NanosecondsPerDay;
+            => named ? DifferenceZonedDatePart(from, originDate, from.EpochNanoseconds + delta, (DateUnit)largest)
+                : DifferenceISODates(originDate, ISODateFromEpochDays(originDays + (long)(delta / NanosecondsPerDay)),
+                    (DateUnit)largest);
+        BigInteger At(long days)
+            => named ? ZonedDateAnchor(from, days, originDays) - from.EpochNanoseconds
+                : new BigInteger(days - originDays) * NanosecondsPerDay;
+        BigInteger Anchor(ISODateDifference part) => At(AddISODateDifference(originDate, part));
         BigInteger RoundingAnchor(ISODateDifference part)
         {
             var days = AddISODateDifference(originDate, part);
@@ -77,7 +110,7 @@ public static partial class Temporal
             {
                 throw new RangeError("Temporal rounding anchor is outside the valid date-time range");
             }
-            var delta = new BigInteger(days - originDays) * NanosecondsPerDay;
+            var delta = At(days);
             if (zoned)
             {
                 TemporalInstant.ValidateNanoseconds(from.EpochNanoseconds + delta);
@@ -111,7 +144,7 @@ public static partial class Temporal
                     lowerAnchor = upperAnchor;
                 }
             }
-            if (!ISODateTimeWithinLimits(originDays + (long)(lowerAnchor / NanosecondsPerDay), from.Time.Nanoseconds))
+            if (!ISODateTimeWithinLimits(AddISODateDifference(originDate, lower), from.Time.Nanoseconds))
             {
                 throw new RangeError("Rounded Temporal date-time is outside its valid range");
             }
@@ -139,7 +172,15 @@ public static partial class Temporal
             var anchor = zoned && largest <= DateTimeDayUnit ? Anchor(datePart) : BigInteger.Zero;
             if (zoned && largest <= DateTimeDayUnit && (smallest != DateTimeNanosecondUnit || increment != 1))
             {
-                ValidateZonedTimeRoundingDay(from.EpochNanoseconds + anchor, sign);
+                if (named)
+                {
+                    var next = datePart with { Days = datePart.Days + sign };
+                    _ = RoundingAnchor(next);
+                }
+                else
+                {
+                    ValidateZonedTimeRoundingDay(from.EpochNanoseconds + anchor, sign);
+                }
             }
             difference = anchor + direction * RoundTimeDuration(direction * (difference - anchor), quantum, mode);
             if (largest <= DateTimeDayUnit)

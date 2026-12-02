@@ -4,7 +4,7 @@
 
 [Back to Section25](Section25.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-11-14T05:29:09Z
+> Last generated (UTC): 2026-12-02T00:17:11Z
 
 JROC exposes integer typed-array atomic operations, isLockFree, pause, synchronous Atomics.wait for Int32Array and BigInt64Array, and Atomics.notify and waitAsync with waiter coordination. Full multi-agent memory-model conformance remains unverified.
 
@@ -70,7 +70,7 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Atomics.wait (Int32Array and BigInt64Array) | Supported with Limitations | [`SharedArrayBuffer_Int32Array_AtomicsWait.js`](../../../tests/Jroc.Tests/TypedArray/JavaScript/SharedArrayBuffer_Int32Array_AtomicsWait.js) |  | Supports SharedArrayBuffer-backed Int32Array and BigInt64Array validation, bounds checks, not-equal results, timeouts, and waiter notification. Cross-agent shared-memory ordering remains unverified. |
+| Atomics.wait (Int32Array and BigInt64Array) | Supported with Limitations | [`SharedArrayBuffer_Int32Array_AtomicsWait.js`](../../../tests/Jroc.Tests/TypedArray/JavaScript/SharedArrayBuffer_Int32Array_AtomicsWait.js) |  | Supports SharedArrayBuffer-backed Int32Array and BigInt64Array validation, bounds checks, not-equal results, timeouts, and waiter notification. Throws TypeError after argument conversion when the active agent cannot suspend. Cross-agent shared-memory ordering remains unverified. |
 
 ### 25.4.14 ([tc39.es](https://tc39.es/ecma262/#sec-atomics.waitasync))
 

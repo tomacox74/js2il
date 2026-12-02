@@ -86,7 +86,7 @@ public sealed class CallableDiscovery
                 HasRestParameters = functionScope.HasRestParameters,
                 UsesMappedArgumentsObject = ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
                 ArgumentsParameterNames = ArgumentsObjectSemantics.GetMappedParameterNames(functionScope),
-                IncludeCalleeInArgumentsObject = HasImplicitArgumentsBinding(functionScope) && !ArgumentsObjectSemantics.IsStrictScope(functionScope),
+                IncludeCalleeInArgumentsObject = HasImplicitArgumentsBinding(functionScope) && ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
                 HasRestrictedFunctionProperties = ArgumentsObjectSemantics.IsStrictScope(functionScope),
                 Semantics = CallableSemantics.FromNode(
                     funcDecl,
@@ -120,11 +120,12 @@ public sealed class CallableDiscovery
                 HasRestParameters = functionScope.HasRestParameters,
                 UsesMappedArgumentsObject = ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
                 ArgumentsParameterNames = ArgumentsObjectSemantics.GetMappedParameterNames(functionScope),
-                IncludeCalleeInArgumentsObject = HasImplicitArgumentsBinding(functionScope) && !ArgumentsObjectSemantics.IsStrictScope(functionScope),
+                IncludeCalleeInArgumentsObject = HasImplicitArgumentsBinding(functionScope) && ArgumentsObjectSemantics.UsesMappedArgumentsObject(functionScope),
                 HasRestrictedFunctionProperties =
                     ArgumentsObjectSemantics.IsStrictScope(functionScope),
                 IsMethodDefinition = functionScope.IsMethodDefinition,
                 IsAccessorDefinition = functionScope.IsAccessorDefinition,
+                ObjectMethodSource = JavaScriptParser.GetObjectMethodSource(funcExpr),
                 Semantics = CallableSemantics.FromNode(
                     funcExpr,
                     CallableKind.FunctionExpression,
@@ -272,7 +273,7 @@ public sealed class CallableDiscovery
                 HasRestParameters = hasRestParams,
                 UsesMappedArgumentsObject = ctorScope != null && ArgumentsObjectSemantics.UsesMappedArgumentsObject(ctorScope),
                 ArgumentsParameterNames = ctorScope != null ? ArgumentsObjectSemantics.GetMappedParameterNames(ctorScope) : Array.Empty<string>(),
-                IncludeCalleeInArgumentsObject = ctorNeedsArgumentsObject && ctorScope != null && !ArgumentsObjectSemantics.IsStrictScope(ctorScope),
+                IncludeCalleeInArgumentsObject = ctorNeedsArgumentsObject && ctorScope != null && ArgumentsObjectSemantics.UsesMappedArgumentsObject(ctorScope),
                 HasRestrictedFunctionProperties = false,
                 Semantics = CallableSemantics.FromNode(
                     ctor,
@@ -372,7 +373,7 @@ public sealed class CallableDiscovery
                         HasRestParameters = dynamicMethodHasRestParams,
                         UsesMappedArgumentsObject = dynamicMethodScope != null && ArgumentsObjectSemantics.UsesMappedArgumentsObject(dynamicMethodScope),
                         ArgumentsParameterNames = dynamicMethodScope != null ? ArgumentsObjectSemantics.GetMappedParameterNames(dynamicMethodScope) : Array.Empty<string>(),
-                        IncludeCalleeInArgumentsObject = dynamicMethodNeedsArgumentsObject && dynamicMethodScope != null && !ArgumentsObjectSemantics.IsStrictScope(dynamicMethodScope),
+                        IncludeCalleeInArgumentsObject = dynamicMethodNeedsArgumentsObject && dynamicMethodScope != null && ArgumentsObjectSemantics.UsesMappedArgumentsObject(dynamicMethodScope),
                         HasRestrictedFunctionProperties =
                             dynamicMethodScope != null
                             && ArgumentsObjectSemantics.IsStrictScope(dynamicMethodScope),
@@ -453,7 +454,7 @@ public sealed class CallableDiscovery
                 HasRestParameters = methodHasRestParams,
                 UsesMappedArgumentsObject = methodScope != null && ArgumentsObjectSemantics.UsesMappedArgumentsObject(methodScope),
                 ArgumentsParameterNames = methodScope != null ? ArgumentsObjectSemantics.GetMappedParameterNames(methodScope) : Array.Empty<string>(),
-                IncludeCalleeInArgumentsObject = methodNeedsArgumentsObject && methodScope != null && !ArgumentsObjectSemantics.IsStrictScope(methodScope),
+                IncludeCalleeInArgumentsObject = methodNeedsArgumentsObject && methodScope != null && ArgumentsObjectSemantics.UsesMappedArgumentsObject(methodScope),
                 HasRestrictedFunctionProperties = true,
                 Semantics = CallableSemantics.FromNode(
                     member,

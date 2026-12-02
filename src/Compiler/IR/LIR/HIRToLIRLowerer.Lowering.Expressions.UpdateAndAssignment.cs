@@ -958,6 +958,7 @@ public sealed partial class HIRToLIRLowerer
 
             case HIRSwitchStatement switchStatement:
                 CollectStringBuilderAccumulatorCandidates(switchStatement.Discriminant);
+                CollectStringBuilderAccumulatorCandidates(switchStatement.LexicalPrologue);
                 foreach (var switchCase in switchStatement.Cases)
                 {
                     if (switchCase.Test != null)
@@ -1154,7 +1155,7 @@ public sealed partial class HIRToLIRLowerer
             return false;
         }
 
-        if (binding.Kind is BindingKind.Const or BindingKind.Global)
+        if (binding.Kind is BindingKind.Const or BindingKind.Global || binding.HasAnnexBFunctionWrite)
         {
             return false;
         }
@@ -2251,8 +2252,22 @@ public sealed partial class HIRToLIRLowerer
 
         // For compound assignment (+=, -=, etc.), we need to load the current value first
         TempVariable valueToStore;
+        TempVariable? strictGlobalTarget = null;
+        TempVariable strictGlobalName = default;
         if (assignExpr.Operator == Acornima.Operator.Assignment)
         {
+            if (binding.Kind == BindingKind.Global && !assignExpr.IsBindingInitialization && UsesStrictAssignmentSemantics())
+            {
+                strictGlobalName = EmitConstString(binding.Name);
+                strictGlobalTarget = CreateTempVariable();
+                lirInstructions.Add(new LIRCallIntrinsicStatic(
+                    nameof(JavaScriptRuntime.ObjectRuntime),
+                    nameof(JavaScriptRuntime.ObjectRuntime.ResolveStrictGlobalAssignmentTarget),
+                    new[] { EnsureObject(strictGlobalName) },
+                    strictGlobalTarget.Value));
+                DefineTempStorage(strictGlobalTarget.Value, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+            }
+
             // Simple assignment: x = expr
             var inferredName = assignExpr.InferName ? binding.Name : string.Empty;
             if (!TryLowerExpressionWithInferredName(assignExpr.Value, inferredName, out valueToStore))
@@ -2306,6 +2321,20 @@ public sealed partial class HIRToLIRLowerer
         }
 
         // Store the value to the appropriate location
+        if (strictGlobalTarget is { } target)
+        {
+            var boxedValue = EnsureObject(valueToStore);
+            resultTempVar = CreateTempVariable();
+            lirInstructions.Add(new LIRCallIntrinsicStatic(
+                nameof(JavaScriptRuntime.ObjectRuntime),
+                nameof(JavaScriptRuntime.ObjectRuntime.SetResolvedStrictGlobalBindingValue),
+                new[] { target, EnsureObject(strictGlobalName), boxedValue },
+                resultTempVar));
+            DefineTempStorage(resultTempVar, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+            InvalidateNumericRefinement(binding, resultTempVar);
+            return true;
+        }
+
         if (binding.Kind == BindingKind.Global || binding.IsScriptGlobalBinding)
         {
             return TryStoreToBinding(binding, valueToStore, out resultTempVar);

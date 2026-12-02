@@ -179,7 +179,7 @@ public static partial class Temporal
         if (relative is not null && (HasCalendarDuration(first) || HasCalendarDuration(second)
             || relative.Kind == "ZonedDateTime" && (first.Fields[3] != 0 || second.Fields[3] != 0)))
         {
-            return RelativeEpoch(AddRelativeDuration(relative, first)).CompareTo(RelativeEpoch(AddRelativeDuration(relative, second)));
+            return RelativeInstant(AddRelativeDuration(relative, first)).CompareTo(RelativeInstant(AddRelativeDuration(relative, second)));
         }
         if (HasCalendarDuration(first) || HasCalendarDuration(second))
         {

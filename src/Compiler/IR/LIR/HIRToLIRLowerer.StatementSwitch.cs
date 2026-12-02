@@ -39,6 +39,11 @@ public sealed partial class HIRToLIRLowerer
                 _activeScopeTempsByScopeName[scopeName] = switchScopeTemp;
             }
 
+            if (!TryLowerStatements(switchStmt.LexicalPrologue))
+            {
+                return false;
+            }
+
             // Create a label for each case start.
             var caseLabels = new int[switchStmt.Cases.Length];
             for (int i = 0; i < caseLabels.Length; i++)

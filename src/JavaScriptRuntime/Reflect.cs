@@ -5,10 +5,11 @@ namespace JavaScriptRuntime
     [IntrinsicObject("Reflect")]
     public static class Reflect
     {
-        internal static void ConfigureIntrinsicSurface(object namespaceValue)
+        internal static void ConfigureIntrinsicSurface(object namespaceValue, object objectPrototype)
         {
             using var _ = PropertyDescriptorStore.BeginIntrinsicInitialization();
 
+            PrototypeChain.SetPrototype(namespaceValue, objectPrototype);
             GlobalThis.DefineIntrinsicToStringTagProperty(namespaceValue, "Reflect");
         }
 

@@ -877,7 +877,7 @@ namespace JavaScriptRuntime
 
         private static object? DatePrototypeToPrimitive(object? thisArgument, object? hint)
         {
-            var type = TypeUtilities.Typeof(thisArgument);
+            var type = TypeUtilities.TypeofValue(thisArgument);
             if (type is not ("object" or "function"))
             {
                 throw new TypeError("Date.prototype[@@toPrimitive] requires an object receiver");

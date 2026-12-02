@@ -37,7 +37,7 @@ public static partial class Temporal
     {
         if (timeZoneLike is not null)
         {
-            var zone = ToFixedTimeZone(timeZoneLike);
+            var zone = ToTemporalTimeZone(timeZoneLike);
             return CreateZonedDateTime(EpochNanosecondsFromSystemClock(DateTimeOffset.UtcNow), zone, intrinsics);
         }
 
@@ -48,16 +48,10 @@ public static partial class Temporal
     private static BigInteger EpochNanosecondsFromSystemClock(DateTimeOffset utcNow)
         => new BigInteger(utcNow.UtcTicks - DateTime.UnixEpoch.Ticks) * 100;
 
-    private static (string Identifier, int OffsetMinutes) GetSystemTimeZone(DateTimeOffset utcNow)
+    private static Zone GetSystemTimeZone(DateTimeOffset utcNow)
     {
         var local = TimeZoneInfo.Local;
         var offset = (int)(local.GetUtcOffset(utcNow).Ticks / TimeSpan.TicksPerMinute);
-        // Use the current fixed offset until ZonedDateTime can retain a named zone's rules.
-        var identifier = offset == 0 && local.Id is "UTC" or "Etc/UTC" or "GMT" or "Etc/GMT"
-            or "GMT+0" or "Etc/GMT+0" or "GMT-0" or "Etc/GMT-0" or "GMT0" or "Etc/GMT0"
-            or "Greenwich" or "Etc/Greenwich" or "UCT" or "Etc/UCT" or "Universal" or "Etc/Universal" or "Zulu" or "Etc/Zulu"
-            ? "UTC"
-            : FormatOffsetTimeZoneIdentifier(offset);
-        return (identifier, offset);
+        return FindNamedTimeZone(local.Id) ?? new Zone(FormatOffsetTimeZoneIdentifier(offset), offset);
     }
 }

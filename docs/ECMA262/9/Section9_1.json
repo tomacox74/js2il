@@ -421,9 +421,10 @@
         "testScripts": [
           "tests/Jroc.Tests/CommonJS/JavaScript/CommonJS_FunctionDeclaration_Hoisting_BeforeUse.js",
           "tests/Jroc.Tests/RuntimeExecutionContextTests.cs",
-          "tests/Jroc.Tests/ValidatorTests.cs"
+          "tests/Jroc.Tests/ValidatorTests.cs",
+          "tests/Jroc.Test262.Tests/language/identifier-resolution/RemainingConformanceExecutionTests.cs"
         ],
-        "notes": "Script-mode declarations use realm-owned lexical bindings and declared-name sets, separate from GlobalThis properties. Global declaration instantiation checks lexical conflicts, restricted properties and global-object extensibility. CommonJS wrappers and ESM modules have separate module-local bindings. General eval-driven declaration instantiation remains unsupported."
+        "notes": "Script-mode declarations use realm-owned lexical bindings and declared-name sets, separate from GlobalThis properties. Global declaration instantiation checks lexical conflicts, restricted properties and global-object extensibility. Strict assignments resolve a global reference before evaluating the right-hand side, so assignment to an unresolvable reference still throws if the right-hand side creates that global. CommonJS wrappers and ESM modules have separate module-local bindings. General eval-driven declaration instantiation remains unsupported."
       },
       {
         "clause": "9.1.1.5",

@@ -284,7 +284,7 @@ public static partial class Temporal
         {
             throw new RangeError("Temporal.PlainDateTime is outside its valid range");
         }
-        var result = new TemporalCalendarObject("PlainDateTime", date.Year, date.Month, date.Day, time, default, null, 0);
+        var result = new TemporalCalendarObject("PlainDateTime", date.Year, date.Month, date.Day, time, default);
         PrototypeChain.SetPrototype(result, GetCalendarObjectPrototype(intrinsics, "PlainDateTime"));
         return result;
     }
@@ -364,33 +364,31 @@ public static partial class Temporal
         return CreatePlainDateTime(days, rounded % NanosecondsPerDay, intrinsics);
     }
 
-    private static long RoundFixedCivilTime(TemporalCalendarObject value, object? roundTo)
+    private static (TemporalRoundingMode Mode, long Quantum) ReadCivilTimeRoundingOptions(
+        TemporalCalendarObject value, object? roundTo)
     {
         var options = GetTemporalRoundOptions(roundTo, value.Kind);
         var increment = GetTemporalRoundingIncrement(options);
         var mode = GetTemporalRoundingMode(options, TemporalRoundingMode.HalfExpand);
         var unit = GetTemporalUnitOption(options, "smallestUnit");
-        long nanoseconds;
         if (unit is "day" or "days")
         {
             if (increment != 1)
             {
                 throw new RangeError("Temporal day rounding increment must be 1");
             }
-            nanoseconds = NanosecondsPerDay;
-            if (value.Kind == "ZonedDateTime")
-            {
-                _ = GetFixedZonedDayBounds(value);
-            }
-        }
-        else
-        {
-            var timeUnit = GetTimeUnit(unit, true);
-            ValidateTimeRoundingIncrement(increment, timeUnit, false);
-            nanoseconds = (long)increment * TimeUnitLength(timeUnit);
+            return (mode, NanosecondsPerDay);
         }
 
-        return (long)RoundTimeDuration(value.Time.Nanoseconds, nanoseconds, mode);
+        var timeUnit = GetTimeUnit(unit, true);
+        ValidateTimeRoundingIncrement(increment, timeUnit, false);
+        return (mode, (long)increment * TimeUnitLength(timeUnit));
+    }
+
+    private static long RoundFixedCivilTime(TemporalCalendarObject value, object? roundTo)
+    {
+        var (mode, quantum) = ReadCivilTimeRoundingOptions(value, roundTo);
+        return (long)RoundTimeDuration(value.Time.Nanoseconds, quantum, mode);
     }
 
     private static string FormatCalendarObject(TemporalCalendarObject value, object? suppliedOptions)
@@ -427,10 +425,12 @@ public static partial class Temporal
         var precision = ToSecondsStringPrecisionRecord(unit, digits);
         long epochDays;
         long time;
+        long offset = 0;
         if (value.Kind == "ZonedDateTime")
         {
             var rounded = RoundInstantNanoseconds(value.EpochNanoseconds, precision.NanosecondIncrement, mode);
-            (epochDays, time) = SplitEpochAtOffset(rounded, value.OffsetMinutes);
+            offset = value.TimeZone!.OffsetAt(rounded);
+            (epochDays, time) = SplitEpochAtOffset(rounded, offset);
         }
         else
         {
@@ -448,7 +448,7 @@ public static partial class Temporal
         {
             if (showOffset != "never")
             {
-                result += FormatOffsetTimeZoneIdentifier(value.OffsetMinutes);
+                result += FormatOffsetNanoseconds(offset, minutePrecision: true);
             }
             if (timeZoneName != "never")
             {
@@ -504,21 +504,6 @@ public static partial class Temporal
         return new ISODate((int)year, (int)month, (int)day);
     }
 
-    // The constructor accepts identifiers only: UTC and offset time zones.
-    private static (string Identifier, int OffsetMinutes) ParseZonedDateTimeTimeZone(string zone)
-    {
-        if (zone.Equals("UTC", StringComparison.OrdinalIgnoreCase))
-        {
-            return ("UTC", 0);
-        }
-        if (zone.Length != 0 && zone[0] is '+' or '-')
-        {
-            var minutes = ParseInstantTimeZoneOffsetMinutes(zone);
-            return (FormatOffsetTimeZoneIdentifier(minutes), minutes);
-        }
-        throw new RangeError("Temporal.ZonedDateTime supports UTC and minute-precision offset time zones only");
-    }
-
     private sealed class CalendarObjectConstructor(string kind) : JsFunctionObject
     {
         public override bool IsConstructor => true;
@@ -532,8 +517,8 @@ public static partial class Temporal
             ISODate date;
             long clock = 0;
             BigInteger epochNanoseconds = default;
-            string? timeZoneId = null;
-            var offsetMinutes = 0;
+            Zone? timeZone = null;
+            long offset = 0;
             if (kind == "ZonedDateTime")
             {
                 epochNanoseconds = BigInt.ToBigInt(arguments.GetArgument(0));
@@ -542,9 +527,10 @@ public static partial class Temporal
                 {
                     throw new TypeError("Temporal.ZonedDateTime requires a time-zone string");
                 }
-                (timeZoneId, offsetMinutes) = ParseZonedDateTimeTimeZone(zone);
+                timeZone = ParseTimeZoneIdentifier(zone);
                 ValidateCalendarIdentifier(arguments.GetArgument(2));
-                var (days, time) = SplitEpochAtOffset(epochNanoseconds, offsetMinutes);
+                offset = timeZone.OffsetAt(epochNanoseconds);
+                var (days, time) = SplitEpochAtOffset(epochNanoseconds, offset);
                 date = ISODateFromEpochDays(days);
                 clock = time;
             }
@@ -594,7 +580,7 @@ public static partial class Temporal
                 prototype = GetCalendarObjectPrototype(RuntimeIntrinsics.GetFunctionRealm(newTarget), kind);
             }
             var result = new TemporalCalendarObject(kind, date.Year, date.Month, date.Day, clock,
-                epochNanoseconds, timeZoneId, offsetMinutes);
+                epochNanoseconds, timeZone, offset);
             PrototypeChain.SetPrototype(result, prototype);
             return result;
         }
@@ -609,12 +595,13 @@ internal sealed class TemporalCalendarObject : JsObject, ITemporalCalendarRecord
     internal int Day { get; }
     internal TemporalPlainTime Time { get; }
     internal BigInteger EpochNanoseconds { get; }
-    internal string? TimeZoneId { get; }
-    internal int OffsetMinutes { get; }
+    internal Temporal.Zone? TimeZone { get; }
+    internal string? TimeZoneId => TimeZone?.Identifier;
+    internal long OffsetNanoseconds { get; }
     public string CalendarId => "iso8601";
 
     internal TemporalCalendarObject(string kind, int year, int month, int day, long nanoseconds,
-        BigInteger epochNanoseconds, string? timeZoneId, int offsetMinutes)
+        BigInteger epochNanoseconds, Temporal.Zone? timeZone = null, long offsetNanoseconds = 0)
     {
         Kind = kind;
         Year = year;
@@ -622,8 +609,8 @@ internal sealed class TemporalCalendarObject : JsObject, ITemporalCalendarRecord
         Day = day;
         Time = new TemporalPlainTime(nanoseconds);
         EpochNanoseconds = epochNanoseconds;
-        TimeZoneId = timeZoneId;
-        OffsetMinutes = offsetMinutes;
+        TimeZone = timeZone;
+        OffsetNanoseconds = offsetNanoseconds;
         PrototypeChain.InitializePrototype(this, Temporal.GetCalendarObjectPrototype(RuntimeIntrinsics.Current, kind));
     }
 }

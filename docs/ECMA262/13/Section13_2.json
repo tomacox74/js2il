@@ -187,6 +187,17 @@
   "support": {
     "entries": [
       {
+        "clause": "13.2",
+        "feature": "Annex B block-level function declarations",
+        "status": "Supported with Limitations",
+        "specUrl": "https://tc39.es/ecma262/#sec-block-level-function-declarations-web-legacy-compatibility-semantics",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/language/function-code/RemainingConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/annexB/language/global-code/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "Sloppy scripts and functions initialize lexical function bindings on block entry and copy to eligible outer var bindings when execution reaches the declaration, including switch cases and bare if branches. Strict scripts and modules keep their lexical behavior. Eval and runtime-dependent global eligibility remain limited."
+      },
+      {
         "clause": "13.2.8.4",
         "feature": "Template escape processing and frozen template objects",
         "status": "Supported with Limitations",

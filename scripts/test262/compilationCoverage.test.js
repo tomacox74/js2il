@@ -91,7 +91,8 @@ test('native host retains complete, partial and unavailable reports without chan
     const sources = [
       ['passing.js', '/*---\ndescription: direct compilation probe\n---*/\nvar number = 1;'],
       ['unsupported.js', '/*---\ndescription: unsupported compiler feature\n---*/\neval("1");'],
-      ['raw.js', '/*---\nflags: [raw]\n---*/\nvar number = 1;'],
+      ['raw.js', '/*---\nflags: [raw]\n---*/\nif (typeof assert !== "undefined") throw new Error("raw received the harness");'],
+      ['raw-with-include.js', '/*---\nflags: [raw]\nincludes: [propertyHelper.js]\n---*/\nvar number = 1;'],
     ];
     const candidates = sources.map(([name, source]) => {
       fs.writeFileSync(path.join(directory, name), source);
@@ -99,16 +100,17 @@ test('native host retains complete, partial and unavailable reports without chan
     });
     const plan = path.join(directory, 'plan.json');
     fs.writeFileSync(plan, JSON.stringify({
-      upstream_root: directory, timeout_ms: 5000, variant_limit: 3, time_limit_seconds: 60,
+      upstream_root: directory, timeout_ms: 5000, variant_limit: sources.length, time_limit_seconds: 60,
       compilation_coverage: true, candidates,
     }));
     const results = execFileSync('dotnet', [host, '--plan', plan],
       { cwd: repository, encoding: 'utf8', timeout: 90000 }).trim().split('\n').map(JSON.parse);
-    assert.deepEqual(results.map(result => result.outcome), ['pass', 'fail', 'unsupported']);
+    assert.deepEqual(results.map(result => result.outcome), ['pass', 'fail', 'pass', 'unsupported']);
     assert.equal(results[0].compilation_coverage.complete, true);
     assert.equal(results[1].compilation_coverage.complete, false);
     assert.equal(results[1].compilation_coverage.counts.unsupported, 1);
-    assert.equal(Object.hasOwn(results[2], 'compilation_coverage'), false);
+    assert.equal(results[2].compilation_coverage.complete, true);
+    assert.equal(Object.hasOwn(results[3], 'compilation_coverage'), false);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

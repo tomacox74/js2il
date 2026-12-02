@@ -1235,6 +1235,7 @@ public sealed class TwoPhaseCompilationCoordinator
 
         var collector = new CallableDependencyCollector(symbolTable, _registry, _discoveredCallables);
         var graph = collector.Collect();
+        _registry.PlanDeferredTailCallResults(graph);
         var plan = CompilationPlanner.ComputePlan(graph);
         LastComputedPlan = plan;
 
@@ -1660,7 +1661,9 @@ public sealed class TwoPhaseCompilationCoordinator
         if (callable.Kind is CallableKind.ClassMethod
             or CallableKind.ClassStaticMethod
             or CallableKind.ClassGetter
-            or CallableKind.ClassStaticGetter)
+            or CallableKind.ClassStaticGetter
+            or CallableKind.ClassSetter
+            or CallableKind.ClassStaticSetter)
         {
             return scope.StableReturnClrType;
         }

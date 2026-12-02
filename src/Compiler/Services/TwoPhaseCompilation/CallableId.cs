@@ -152,6 +152,8 @@ public sealed record CallableId
     /// </summary>
     public bool IsAccessorDefinition { get; init; }
 
+    internal string? ObjectMethodSource { get; init; }
+
     /// <summary>
     /// Typed callable behavior derived during discovery/HIR construction. Downstream
     /// lowering and IL emission must consume this descriptor, never <see cref="AstNode"/>.

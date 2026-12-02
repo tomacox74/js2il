@@ -4,7 +4,7 @@
 
 [Back to Section19](Section19.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-11-14T05:29:09Z
+> Last generated (UTC): 2026-12-01T23:43:02Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -34,6 +34,12 @@
 ## Support
 
 Feature-level support tracking with repo test references and optional test262 evidence.
+
+### 19.2 ([tc39.es](https://tc39.es/ecma262/#sec-function-properties-of-the-global-object))
+
+| Feature name | Status | Test scripts | test262 evidence | Notes |
+|---|---|---|---|---|
+| Annex B escape and unescape | Supported | `tests/Jroc.Test262.Tests/annexB/built-ins/escape/RemainingConformanceExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/annexB/built-ins/unescape/RemainingConformanceExecutionTests.cs` |  | Implements the legacy UTF-16 percent escapes, including %u for code units above 255. Unescape leaves malformed sequences intact. These functions are distinct from the UTF-8 URI encoding and decoding functions. |
 
 ### 19.2.2 ([tc39.es](https://tc39.es/ecma262/#sec-isfinite-number))
 

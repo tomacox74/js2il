@@ -12,8 +12,6 @@ namespace JavaScriptRuntime;
 public sealed class ArgumentsObject : JsObject, IExoticJsObject, IDictionary<string, object?>
 {
     private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, FieldInfo?>> FieldCaches = new();
-    private static readonly Func<object[], object?[], object?> _restrictedCalleeAccessor = static (_, __) =>
-        throw new TypeError("Cannot access restricted arguments property 'callee'");
 
     private readonly object?[] _indexedValues;
     private readonly bool[] _indexedPresent;
@@ -517,13 +515,14 @@ public sealed class ArgumentsObject : JsObject, IExoticJsObject, IDictionary<str
 
         if (_hasRestrictedCalleeProperty)
         {
+            var thrower = Function.RestrictedPropertyThrower;
             PropertyDescriptorStore.DefineOrUpdate(this, "callee", new JsPropertyDescriptor
             {
                 Kind = JsPropertyDescriptorKind.Accessor,
                 Enumerable = false,
                 Configurable = false,
-                Get = _restrictedCalleeAccessor,
-                Set = _restrictedCalleeAccessor
+                Get = thrower,
+                Set = thrower
             });
             return;
         }

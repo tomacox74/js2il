@@ -245,6 +245,7 @@ internal sealed partial class LIRToILCompiler
                         ilEncoder.OpCode(ILOpCode.Call);
                         ilEncoder.Token(
                             GetGeneratedArrayCallAdapterHandle(callableId));
+                        EmitCompleteDeferredTailCall(callableId, ilEncoder);
 
                         if (IsMaterialized(callFunc.Result, allocation))
                         {
@@ -314,6 +315,7 @@ internal sealed partial class LIRToILCompiler
 
                     ilEncoder.OpCode(ILOpCode.Call);
                     ilEncoder.Token(methodHandle);
+                    EmitCompleteDeferredTailCall(callableId, ilEncoder);
 
                     if (IsMaterialized(callFunc.Result, allocation))
                     {
@@ -447,6 +449,7 @@ internal sealed partial class LIRToILCompiler
                     ilEncoder.OpCode(ILOpCode.Call);
                     ilEncoder.Token(
                         GetGeneratedArrayCallAdapterHandle(callableId));
+                    EmitCompleteDeferredTailCall(callableId, ilEncoder);
 
                     if (IsMaterialized(callFuncArray.Result, allocation))
                     {
@@ -1546,6 +1549,7 @@ internal sealed partial class LIRToILCompiler
 
                     ilEncoder.OpCode(ILOpCode.Call);
                     ilEncoder.Token(methodHandle);
+                    EmitCompleteDeferredTailCall(callDeclared.CallableId, ilEncoder);
 
                     if (IsMaterialized(callDeclared.Result, allocation))
                     {
@@ -1873,6 +1877,17 @@ internal sealed partial class LIRToILCompiler
                 allocation,
                 methodDescriptor);
             ilEncoder.OpCode(ILOpCode.Stelem_ref);
+        }
+    }
+
+    private void EmitCompleteDeferredTailCall(CallableId callable, InstructionEncoder encoder)
+    {
+        if (_serviceProvider.GetService<CallableRegistry>()?.MayReturnDeferredTailCall(callable) == true)
+        {
+            encoder.Call(_memberRefRegistry.GetOrAddMethod(
+                typeof(JavaScriptRuntime.RuntimeServices),
+                nameof(JavaScriptRuntime.RuntimeServices.CompleteTailCall),
+                [typeof(object)]));
         }
     }
 

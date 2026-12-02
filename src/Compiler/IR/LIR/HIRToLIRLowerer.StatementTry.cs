@@ -9,9 +9,28 @@ namespace Jroc.IR;
 
 public sealed partial class HIRToLIRLowerer
 {
+    private bool TryLowerSynchronousFinallyBody(HIRStatement body)
+    {
+        if (!_captureScriptCompletion || body is HIRDisposeResourcesStatement)
+            return TryLowerStatement(body);
+
+        var previous = EmitScriptCompletion();
+        SetTempVariableSlot(previous, CreateAnonymousVariableSlot("$completion_before_finally", GetTempStorage(previous)));
+        if (!TryLowerStatement(body))
+            return false;
+
+        // A normally completing finally doesn't replace the try or catch completion.
+        EmitScriptCompletion(previous);
+        return true;
+    }
+
     private bool TryLowerCatchBody(HIRTryStatement statement, TempVariable catchValue)
         => TryLowerInBlockScope(statement.CatchScopeName, () =>
         {
+            if (_captureScriptCompletion)
+            {
+                EmitScriptCompletion();
+            }
             if (statement.CatchParamBinding != null
                 && !TryStoreToBinding(statement.CatchParamBinding, catchValue, out _))
             {
@@ -201,7 +220,7 @@ public sealed partial class HIRToLIRLowerer
             {
                 lirInstructions.Add(new LIRLabel(finallyStart));
                 EmitProcessExitGuard();
-                if (tryStmt.FinallyBody != null && !TryLowerStatement(tryStmt.FinallyBody))
+                if (tryStmt.FinallyBody != null && !TryLowerSynchronousFinallyBody(tryStmt.FinallyBody))
                 {
                     return false;
                 }
@@ -346,7 +365,7 @@ public sealed partial class HIRToLIRLowerer
 
                 lirInstructions.Add(new LIRLabel(finallyStart));
                 EmitProcessExitGuard();
-                if (tryStmt.FinallyBody != null && !TryLowerStatement(tryStmt.FinallyBody))
+                if (tryStmt.FinallyBody != null && !TryLowerSynchronousFinallyBody(tryStmt.FinallyBody))
                 {
                     return false;
                 }

@@ -4,7 +4,7 @@
 
 [Back to Section24](Section24.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-12-01T22:35:03Z
+> Last generated (UTC): 2026-12-01T23:43:02Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -84,13 +84,13 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Map.prototype.keys / values / entries | Supported with Limitations | [`Map_Keys_Values_Entries.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Keys_Values_Entries.js)<br>[`Map_Symbol_Iterator.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Symbol_Iterator.js) |  | The methods are exposed on the public Map.prototype surface and return native iterator objects with .next(). |
+| Map.prototype.keys / values / entries | Supported with Limitations | [`Map_Keys_Values_Entries.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Keys_Values_Entries.js)<br>[`Map_Symbol_Iterator.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_Symbol_Iterator.js) |  | The methods return live native iterators. Deletions and clear do not advance active iterators past unvisited entries; newly inserted entries can be observed before exhaustion. |
 
 ### 24.1.3.5 ([tc39.es](https://tc39.es/ecma262/#sec-map.prototype.foreach))
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| Map.prototype.forEach | Supported | [`Map_ForEach_Basic.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_ForEach_Basic.js) |  | forEach invokes the callback in insertion order with (value, key, map) arguments and honors the optional thisArg. |
+| Map.prototype.forEach | Supported | [`Map_ForEach_Basic.js`](../../../tests/Jroc.Tests/Map/JavaScript/Map_ForEach_Basic.js)<br>`tests/Jroc.Test262.Tests/built-ins/Map/prototype/forEach/RemainingConformanceExecutionTests.cs` |  | forEach invokes the callback in insertion order with (value, key, map) and honors thisArg. It skips deleted entries and visits entries appended during traversal, including keys deleted and then reinserted. |
 
 ### 24.1.3.7 ([tc39.es](https://tc39.es/ecma262/#sec-map.prototype.getorinsert))
 
