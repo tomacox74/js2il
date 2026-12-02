@@ -125,6 +125,7 @@ public sealed class CallableDiscovery
                     ArgumentsObjectSemantics.IsStrictScope(functionScope),
                 IsMethodDefinition = functionScope.IsMethodDefinition,
                 IsAccessorDefinition = functionScope.IsAccessorDefinition,
+                ObjectMethodSource = JavaScriptParser.GetObjectMethodSource(funcExpr),
                 Semantics = CallableSemantics.FromNode(
                     funcExpr,
                     CallableKind.FunctionExpression,

@@ -111,7 +111,8 @@ public static class HIRBuilder
         [In, NotNull] Scope scope,
         ScopesCallableKind callableKind,
         bool hasScopesParameter,
-        out HIRMethod? method)
+        out HIRMethod? method,
+        bool captureScriptCompletion = false)
     {
         static bool TryGetEnclosingClass(
             Scope startingScope,
@@ -210,7 +211,7 @@ public static class HIRBuilder
         switch (node)
         {
             case Acornima.Ast.Program programAst:
-                var builder = new HIRMethodBuilder(scope);
+                var builder = new HIRMethodBuilder(scope) { CaptureScriptCompletion = captureScriptCompletion && scope.UsesScriptSemantics };
                 return builder.TryParseStatements(programAst.Body, [], out method);
             case Acornima.Ast.BlockStatement blockStmt:
                 // Parse block statements by processing their body statements
@@ -1008,6 +1009,7 @@ partial class HIRMethodBuilder
     string? _staticThisRegistryClassName;
     internal Scope? _classHeritageScope;
     int _activeWithDepth;
+    internal bool CaptureScriptCompletion { get; init; }
 
     public HIRMethodBuilder(
         Scope scope,
@@ -2619,6 +2621,7 @@ partial class HIRMethodBuilder
         {
             Parameters = parameters,
             IsLexicallyEnclosedByDerivedConstructor = _isLexicallyEnclosedByDerivedConstructor,
+            CaptureScriptCompletion = CaptureScriptCompletion,
             Body = CreateMethodBodyBlock(hirStatements)
         };
 
@@ -2736,7 +2739,7 @@ partial class HIRMethodBuilder
                         $"HIR parse failed for expression statement {exprStmt.Expression.Type}");
                     return false;
                 }
-                hirStatement = new HIRExpressionStatement(hirExpr!);
+                hirStatement = new HIRExpressionStatement(hirExpr!) { CaptureScriptCompletion = CaptureScriptCompletion };
                 return true;
 
             case IfStatement ifStmt:
@@ -4419,7 +4422,7 @@ partial class HIRMethodBuilder
                 {
                     // Namespace objects and user replacements use the dynamic
                     // path, where constructibility is checked at runtime.
-                    if (!(intrinsicType.IsAbstract && intrinsicType.IsSealed) && newArgExprs.Count > 3)
+                    if (!(intrinsicType.IsAbstract && intrinsicType.IsSealed) && !isFunctionCtor && newArgExprs.Count > 3)
                     {
                         return false;
                     }

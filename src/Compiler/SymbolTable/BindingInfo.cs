@@ -31,6 +31,8 @@ public class BindingInfo
     internal bool ParticipatesInAnnexBFunctionCopy => HasAnnexBFunctionWrite || IsAnnexBFunctionSource;
     public bool IsScriptGlobalBinding
         => DeclaringScope.UsesScriptSemantics
+           && (!DeclaringScope.UsesEvalScriptSemantics
+               || (DeclaringScope.UsesGlobalEvalDeclarations && Kind is BindingKind.Var or BindingKind.Function))
            && !IsSynthetic
            && !ReferenceEquals(DeclarationNode, DeclaringScope.AstNode);
     // Optional: CLR runtime type known via static analysis (e.g., const fs = require('fs'))

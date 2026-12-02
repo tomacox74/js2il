@@ -168,6 +168,9 @@ namespace JavaScriptRuntime.Modules.CommonJS
         internal object? ImportModuleFrom(string parentModuleIdOrFilename, string specifier)
             => RequireModuleFromCore(parentModuleIdOrFilename, specifier, awaitEvaluation: false);
 
+        internal object? ImportShadowRealmModule(string parentModuleIdOrFilename, string specifier)
+            => RequireLocalModule(ResolveLocalSpecifier(parentModuleIdOrFilename, specifier), awaitEvaluation: false);
+
         private object? RequireModuleFromCore(string parentModuleIdOrFilename, string specifier, bool awaitEvaluation)
         {
             if (string.IsNullOrWhiteSpace(specifier))

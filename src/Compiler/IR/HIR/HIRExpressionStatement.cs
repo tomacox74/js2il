@@ -8,4 +8,5 @@ public sealed class HIRExpressionStatement : HIRStatement
     }
 
     public HIRExpression Expression { get; init; }
+    internal bool CaptureScriptCompletion { get; init; }
 }

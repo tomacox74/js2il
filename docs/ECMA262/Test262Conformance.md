@@ -11,9 +11,9 @@ Coverage for the current development branch. Counts and percentages are per stan
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
 | Annex B | 615 | 471 | 0 | 1,086 | **56.63%** |
-| Built-in objects and APIs | 23,366 | 64 | 82 | 23,512 | **99.38%** |
-| Language syntax and semantics | 22,639 | 998 | 6 | 23,643 | **95.75%** |
-| **Total** | 46,620 | 1,533 | 88 | 48,241 | **96.64%** |
+| Built-in objects and APIs | 23,448 | 64 | 0 | 23,512 | **99.73%** |
+| Language syntax and semantics | 22,645 | 998 | 0 | 23,643 | **95.78%** |
+| **Total** | 46,708 | 1,533 | 0 | 48,241 | **96.82%** |
 
 ## Language Areas
 
@@ -28,7 +28,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `directive-prologue` | 55 | 7 | 0 | 62 | **88.71%** |
 | `eval-code` | 0 | 347 | 0 | 347 | **0.00%** |
 | `export` | 3 | 0 | 0 | 3 | **100.00%** |
-| `expressions` | 10,787 | 248 | 3 | 11,038 | **97.73%** |
+| `expressions` | 10,790 | 248 | 0 | 11,038 | **97.75%** |
 | `function-code` | 204 | 13 | 0 | 217 | **94.01%** |
 | `future-reserved-words` | 55 | 0 | 0 | 55 | **100.00%** |
 | `global-code` | 41 | 1 | 0 | 42 | **97.62%** |
@@ -38,7 +38,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `keywords` | 25 | 0 | 0 | 25 | **100.00%** |
 | `line-terminators` | 32 | 9 | 0 | 41 | **78.05%** |
 | `literals` | 507 | 27 | 0 | 534 | **94.94%** |
-| `module-code` | 591 | 0 | 3 | 594 | **99.49%** |
+| `module-code` | 594 | 0 | 0 | 594 | **100.00%** |
 | `punctuators` | 11 | 0 | 0 | 11 | **100.00%** |
 | `reserved-words` | 27 | 0 | 0 | 27 | **100.00%** |
 | `rest-parameters` | 11 | 0 | 0 | 11 | **100.00%** |
@@ -65,7 +65,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `bitwise-not` | 15 | 1 | 0 | 16 | **93.75%** |
 | `bitwise-or` | 29 | 1 | 0 | 30 | **96.67%** |
 | `bitwise-xor` | 29 | 1 | 0 | 30 | **96.67%** |
-| `call` | 75 | 16 | 1 | 92 | **81.52%** |
+| `call` | 76 | 16 | 0 | 92 | **82.61%** |
 | `class` | 3,955 | 104 | 0 | 4,059 | **97.44%** |
 | `coalesce` | 24 | 0 | 0 | 24 | **100.00%** |
 | `comma` | 5 | 1 | 0 | 6 | **83.33%** |
@@ -111,7 +111,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `strict-equals` | 28 | 2 | 0 | 30 | **93.33%** |
 | `subtraction` | 37 | 1 | 0 | 38 | **97.37%** |
 | `super` | 90 | 4 | 0 | 94 | **95.74%** |
-| `tagged-template` | 21 | 4 | 2 | 27 | **77.78%** |
+| `tagged-template` | 23 | 4 | 0 | 27 | **85.19%** |
 | `tco-pos.js` | 1 | 0 | 0 | 1 | **100.00%** |
 | `template-literal` | 56 | 1 | 0 | 57 | **98.25%** |
 | `this` | 2 | 4 | 0 | 6 | **33.33%** |
@@ -160,7 +160,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 
 | Feature | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
-| `AbstractModuleSource` | 0 | 0 | 8 | 8 | **0.00%** |
+| `AbstractModuleSource` | 8 | 0 | 0 | 8 | **100.00%** |
 | `AggregateError` | 25 | 0 | 0 | 25 | **100.00%** |
 | `Array` | 3,081 | 0 | 0 | 3,081 | **100.00%** |
 | `ArrayBuffer` | 196 | 0 | 0 | 196 | **100.00%** |
@@ -184,7 +184,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `Error` | 58 | 0 | 0 | 58 | **100.00%** |
 | `eval` | 0 | 10 | 0 | 10 | **0.00%** |
 | `FinalizationRegistry` | 47 | 0 | 0 | 47 | **100.00%** |
-| `Function` | 487 | 13 | 9 | 509 | **95.68%** |
+| `Function` | 496 | 13 | 0 | 509 | **97.45%** |
 | `GeneratorFunction` | 21 | 2 | 0 | 23 | **91.30%** |
 | `GeneratorPrototype` | 61 | 0 | 0 | 61 | **100.00%** |
 | `global` | 19 | 10 | 0 | 29 | **65.52%** |
@@ -203,19 +203,19 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `parseFloat` | 54 | 0 | 0 | 54 | **100.00%** |
 | `parseInt` | 55 | 0 | 0 | 55 | **100.00%** |
 | `Promise` | 677 | 0 | 0 | 677 | **100.00%** |
-| `Proxy` | 307 | 3 | 1 | 311 | **98.71%** |
+| `Proxy` | 308 | 3 | 0 | 311 | **99.04%** |
 | `Reflect` | 153 | 0 | 0 | 153 | **100.00%** |
 | `RegExp` | 1,872 | 7 | 0 | 1,879 | **99.63%** |
 | `RegExpStringIteratorPrototype` | 17 | 0 | 0 | 17 | **100.00%** |
 | `Set` | 383 | 0 | 0 | 383 | **100.00%** |
 | `SetIteratorPrototype` | 11 | 0 | 0 | 11 | **100.00%** |
-| `ShadowRealm` | 0 | 1 | 63 | 64 | **0.00%** |
+| `ShadowRealm` | 63 | 1 | 0 | 64 | **98.44%** |
 | `SharedArrayBuffer` | 104 | 0 | 0 | 104 | **100.00%** |
 | `String` | 1,211 | 12 | 0 | 1,223 | **99.02%** |
 | `StringIteratorPrototype` | 7 | 0 | 0 | 7 | **100.00%** |
 | `SuppressedError` | 22 | 0 | 0 | 22 | **100.00%** |
 | `Symbol` | 98 | 0 | 0 | 98 | **100.00%** |
-| `Temporal` | 4,583 | 0 | 1 | 4,584 | **99.98%** |
+| `Temporal` | 4,584 | 0 | 0 | 4,584 | **100.00%** |
 | `ThrowTypeError` | 14 | 0 | 0 | 14 | **100.00%** |
 | `TypedArray` | 1,438 | 0 | 0 | 1,438 | **100.00%** |
 | `TypedArrayConstructors` | 736 | 0 | 0 | 736 | **100.00%** |

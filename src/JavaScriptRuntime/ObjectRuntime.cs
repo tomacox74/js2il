@@ -136,6 +136,9 @@ namespace JavaScriptRuntime
         }
 
         public static void EnsureGlobalVarBinding(string name)
+            => EnsureGlobalVarBindingCore(name, configurable: false);
+
+        private static void EnsureGlobalVarBindingCore(string name, bool configurable)
         {
             var global = GlobalThis.globalThis;
             if (TryGetOwnPropertyDescriptor(global, name, out _))
@@ -147,7 +150,7 @@ namespace JavaScriptRuntime
             descriptor["value"] = null;
             descriptor["writable"] = true;
             descriptor["enumerable"] = true;
-            descriptor["configurable"] = false;
+            descriptor["configurable"] = configurable;
             defineProperty(global, name, descriptor);
         }
 

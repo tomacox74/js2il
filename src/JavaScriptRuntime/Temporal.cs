@@ -95,7 +95,7 @@ public static partial class Temporal
                     (BuiltinFunction1)(static (receiver, options) => RoundInstant(receiver, options)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toZonedDateTimeISO",
                     (BuiltinFunction1)((receiver, zone) =>
-                        CreateZonedDateTime(RequireInstant(receiver).EpochNanoseconds, ToFixedTimeZone(zone), intrinsics)), 1d);
+                        CreateZonedDateTime(RequireInstant(receiver).EpochNanoseconds, ToTemporalTimeZone(zone), intrinsics)), 1d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toString",
                     (BuiltinFunction1)(static (receiver, options) => FormatInstant(RequireInstant(receiver), options)), 0d);
                 GlobalThis.DefineBuiltinFunctionProperty(prototype, "toJSON",

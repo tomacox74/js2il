@@ -244,6 +244,26 @@ public static class CallableOperations
         object? target,
         object? thisArgument,
         in JsCallArguments arguments)
+        => CompleteTailCall(CallOnce(target, thisArgument, arguments));
+
+    internal sealed record TailCall(object? Target, object? Receiver, object?[] Arguments);
+
+    internal static object? CompleteTailCall(object? result)
+    {
+        // CallOnce restores the invocation frame and realm before the next iteration.
+        while (result is TailCall tailCall)
+        {
+            var arguments = JsCallArguments.FromArray(tailCall.Arguments);
+            result = CallOnce(tailCall.Target, tailCall.Receiver, arguments);
+        }
+
+        return result;
+    }
+
+    private static object? CallOnce(
+        object? target,
+        object? thisArgument,
+        in JsCallArguments arguments)
     {
         return target switch
         {

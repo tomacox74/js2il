@@ -268,11 +268,48 @@ public sealed partial class HIRToLIRLowerer
                 return TryLowerTailPositionSequenceReturn(sequence);
 
             case HIRCallExpression callExpr:
+                if (callExpr.Callee is HIRCallExpression && CanDeferTailCall())
+                {
+                    if (!TryLowerCallReference(callExpr.Callee, out var target, out var receiver)
+                        || !TryLowerCallArgumentsToArgsArray(callExpr.Arguments, out var arguments))
+                    {
+                        return false;
+                    }
+
+                    return EmitDeferredTailCall(target, receiver, arguments);
+                }
+
                 return TryLowerTailCallFunctionReturn(callExpr);
+
+            case HIRTaggedTemplateExpression taggedTemplate when CanDeferTailCall():
+                return TryLowerTaggedTemplateCall(taggedTemplate, out var tag, out var tagReceiver, out var tagArguments)
+                    && EmitDeferredTailCall(tag, tagReceiver, tagArguments);
 
             default:
                 return false;
         }
+    }
+
+    private bool CanDeferTailCall()
+        => _callableKind == CallableKind.Function
+            && _scope is { StableReturnClrType: null, StableReturnIsThis: false }
+            && _scope.Callable is { Semantics.HasDeferredTailCall: true } callable
+            && MayReturnDeferredTailCall(callable)
+            && ArgumentsObjectSemantics.IsStrictScope(_scope);
+
+    private bool MayReturnDeferredTailCall(TwoPhase.CallableId callable)
+        => _callableRegistry?.MayReturnDeferredTailCall(callable) == true;
+
+    private bool EmitDeferredTailCall(TempVariable target, TempVariable receiver, TempVariable arguments)
+    {
+        var result = CreateTempVariable();
+        _methodBodyIR.Instructions.Add(new LIRCallRuntimeServicesStatic(
+            nameof(JavaScriptRuntime.RuntimeServices.CreateTailCall),
+            [EnsureObject(target), receiver, arguments],
+            result,
+            [typeof(object), typeof(object), typeof(object[])]));
+        DefineTempStorage(result, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+        return EmitReturnCompletion(result);
     }
 
     private bool TryLowerTailPositionConditionalReturn(HIRConditionalExpression conditionalExpr)
@@ -418,6 +455,12 @@ public sealed partial class HIRToLIRLowerer
             || callableId.NeedsArgumentsObject
             || callableId.HasRestParameters
             || RequiresFunctionObjectInvocation(callableId))
+        {
+            return false;
+        }
+
+        if (MayReturnDeferredTailCall(callableId)
+            && (_scope?.Callable is not { } current || !MayReturnDeferredTailCall(current)))
         {
             return false;
         }

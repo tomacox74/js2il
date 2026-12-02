@@ -263,3 +263,18 @@ The host must arrange that path and keep the materialized files available.
 Materialization includes `JavaScriptRuntime.dll` and its Acornima parser
 dependency, which validates dynamic function-constructor grammar at runtime.
 Pure source-text loading does not infer or create a child-process launch path.
+
+## Optional runtime compilation
+
+Hosted modules can opt in to runtime-supplied ordinary `Function` source and
+the ShadowRealm proposal by loading with
+`new JsModuleLoadOptions { DynamicCodeCompiler = new JrocDynamicCodeCompiler() }`.
+The default remains ahead-of-time compilation. This option does not enable
+global `eval` or runtime compilation for the other Function constructor kinds.
+
+`ShadowRealm.evaluate` executes Script code in a separate realm. Primitives and
+wrapped callables, but not ordinary objects, can cross the boundary.
+`ShadowRealm.importValue` resolves modules included in the compiled artifact;
+the host can provide additional bundled targets through `AdditionalModulePaths`.
+Do not use the realm boundary as a substitute for process isolation when
+executing untrusted code.

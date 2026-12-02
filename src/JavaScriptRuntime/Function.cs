@@ -367,6 +367,12 @@ public static class Function
 
         private static object? PrototypeToString(object? thisArgument)
         {
+            if (thisArgument is JsFunctionObject function
+                && (function.SourceText ?? ObjectMethodSources.GetSource(function.GetType())) is { } source)
+            {
+                return source;
+            }
+
             if (CallableOperations.IsCallable(thisArgument))
             {
                 var name = ObjectRuntime.GetProperty(thisArgument!, "name") as string
@@ -522,7 +528,7 @@ public static class Function
                 : boundArgs.ToArray();
             var bound = new BoundFunctionObject(target, thisArg, copiedArguments);
 
-            var boundLength = ComputeBoundFunctionLength(target, copiedArguments.Length);
+            var boundLength = ComputeCopiedFunctionLength(target, copiedArguments.Length);
             var targetName = ObjectRuntime.GetProperty(target, "name") as string ?? string.Empty;
             InitializeFunctionInstance(
                 bound,
@@ -538,7 +544,7 @@ public static class Function
         /// from the target's own "length" (0 when absent or not a Number), applying
         /// ToIntegerOrInfinity and subtracting the bound-argument count, floored at 0.
         /// </summary>
-        private static double ComputeBoundFunctionLength(object target, int boundArgumentCount)
+        internal static double ComputeCopiedFunctionLength(object target, int boundArgumentCount = 0)
         {
             if (target is JsClassConstructorObject classConstructor)
             {
@@ -811,7 +817,14 @@ public static class Function
             object?[] args,
             string functionKind = "function")
         {
-            var sources = args.Select(DotNet2JSConversions.ToString).ToArray();
+            var (parameters, body) = PrepareDynamicFunctionText(args, functionKind);
+            return (parameters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), body);
+        }
+
+        internal static (string Parameters, string Body) PrepareDynamicFunctionText(
+            object?[] args, string functionKind = "function")
+        {
+            var sources = args.Select(DotNet2JSConversions.ToStringRejectingSymbols).ToArray();
             foreach (var source in sources)
             {
                 // Hashbang comments belong only to the beginning of a Script or Module,
@@ -830,10 +843,7 @@ public static class Function
             ValidateSource(string.Empty, body);
             ValidateSource(parameters, body);
 
-            var parameterNames = sources.Length <= 1
-                ? System.Array.Empty<string>()
-                : parameters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            return (parameterNames, body);
+            return (parameters, body);
 
             void ValidateSource(string parameterSource, string bodySource)
             {

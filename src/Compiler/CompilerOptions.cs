@@ -11,6 +11,8 @@ public class CompilerOptions
     public string? DiagnosticFilePath { get; set; } = null;
     public bool AnalyzeUnused { get; set; } = false;    
     public bool CollectCompilationCoverage { get; set; }
+    internal bool CaptureScriptCompletion { get; set; }
+    internal bool UsesEvalScriptSemantics { get; set; }
     public bool DiagnosticsEnabled => Verbose || !string.IsNullOrWhiteSpace(DiagnosticFilePath);
 
     /// <summary>

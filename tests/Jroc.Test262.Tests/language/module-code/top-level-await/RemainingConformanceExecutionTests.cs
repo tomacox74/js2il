@@ -15,4 +15,7 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "while-dynamic-evaluation.js")]
     public Task Port_while_dynamic_evaluation() => ExecutionTestFromFile("while-dynamic-evaluation");
+
+    [Fact(DisplayName = "top-level-ticks-2.js")]
+    public Task Port_top_level_ticks_2() => ExecutionTestFromFile("top-level-ticks-2");
 }

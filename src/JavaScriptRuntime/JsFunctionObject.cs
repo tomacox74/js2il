@@ -25,6 +25,8 @@ public abstract class JsFunctionObject : JsObject
 
     internal RuntimeIntrinsics OwningIntrinsics => _owningIntrinsics;
 
+    internal string? SourceText { get; set; }
+
     /// <summary>
     /// Gets whether this function implements ECMAScript [[Construct]].
     /// </summary>
@@ -68,7 +70,7 @@ public abstract class JsFunctionObject : JsObject
         object receiver,
         in JsCallArguments arguments,
         object? newTarget)
-        => ConstructBodyCore(receiver, arguments, newTarget);
+        => CallableOperations.CompleteTailCall(ConstructBodyCore(receiver, arguments, newTarget));
 
     internal object? ResolveThisArgument(object? thisArgument)
     {

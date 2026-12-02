@@ -57,4 +57,7 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "instn-star-err-not-found.js")]
     public Task Port_instn_star_err_not_found() => CompilationFailureTest("instn-star-err-not-found");
+
+    [Fact(DisplayName = "verify-dfs.js")]
+    public Task Port_verify_dfs() => ExecutionTestFromFile("verify-dfs");
 }

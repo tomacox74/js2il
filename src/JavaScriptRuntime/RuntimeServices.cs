@@ -2597,6 +2597,9 @@ public partial class RuntimeServices
         return templateObject;
     }
 
+    public static object? ExchangeDynamicScriptCompletion(object? value)
+        => Jroc.Runtime.DynamicScriptRunner.ExchangeCompletion(value);
+
     public static ServiceContainer BuildServiceProvider()
     {
         var container = RuntimeOwnershipFactory.CreateIsolatedRealm().Services;

@@ -2251,6 +2251,29 @@ public sealed partial class HIRToLIRLowerer
     private bool TryLowerTaggedTemplateExpression(HIRTaggedTemplateExpression taggedTemplate, out TempVariable resultTempVar)
     {
         resultTempVar = default;
+        if (!TryLowerTaggedTemplateCall(taggedTemplate, out var tag, out var receiver, out var arguments))
+        {
+            return false;
+        }
+
+        resultTempVar = CreateTempVariable();
+        _methodBodyIR.Instructions.Add(new LIRCallRuntimeServicesStatic(
+            nameof(JavaScriptRuntime.RuntimeServices.CallWithThis),
+            [tag, receiver, arguments],
+            resultTempVar,
+            [typeof(object), typeof(object), typeof(object[])]));
+        DefineTempStorage(resultTempVar, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+        return true;
+    }
+
+    private bool TryLowerTaggedTemplateCall(
+        HIRTaggedTemplateExpression taggedTemplate,
+        out TempVariable tag,
+        out TempVariable tagReceiver,
+        out TempVariable argsArrayTemp)
+    {
+        tag = default;
+        argsArrayTemp = default;
 
         var template = taggedTemplate.Template;
         var quasis = template.Quasis;
@@ -2258,7 +2281,7 @@ public sealed partial class HIRToLIRLowerer
         var exprs = template.Expressions;
 
         // 1. Evaluate the tag expression
-        if (!TryLowerCallReference(taggedTemplate.Tag, out var tagTemp, out var tagReceiver))
+        if (!TryLowerCallReference(taggedTemplate.Tag, out var tagTemp, out tagReceiver))
         {
             return false;
         }
@@ -2338,19 +2361,11 @@ public sealed partial class HIRToLIRLowerer
         var allArgTemps = new List<TempVariable> { templateObjectTemp };
         allArgTemps.AddRange(substitutionTemps);
 
-        var argsArrayTemp = CreateTempVariable();
+        argsArrayTemp = CreateTempVariable();
         _methodBodyIR.Instructions.Add(new LIRBuildArray(allArgTemps, argsArrayTemp));
         DefineTempStorage(argsArrayTemp, new ValueStorage(ValueStorageKind.Reference, typeof(object[])));
 
-        var callResultTemp = CreateTempVariable();
-        _methodBodyIR.Instructions.Add(new LIRCallRuntimeServicesStatic(
-            nameof(JavaScriptRuntime.RuntimeServices.CallWithThis),
-            [EnsureObject(tagTemp), tagReceiver, argsArrayTemp],
-            callResultTemp,
-            [typeof(object), typeof(object), typeof(object[])]));
-        DefineTempStorage(callResultTemp, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
-
-        resultTempVar = callResultTemp;
+        tag = EnsureObject(tagTemp);
         return true;
     }
 

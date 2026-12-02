@@ -66,9 +66,9 @@ public static partial class Temporal
             _ => throw new ArgumentOutOfRangeException(nameof(unit))
         };
 
-    private static (long EpochDays, long TimeNanoseconds) SplitEpochAtOffset(BigInteger epoch, int offsetMinutes)
+    private static (long EpochDays, long TimeNanoseconds) SplitEpochAtOffset(BigInteger epoch, long offsetNanoseconds)
     {
-        var local = epoch + offsetMinutes * TimeUnitLength(TimeUnit.Minute);
+        var local = epoch + offsetNanoseconds;
         var days = FloorDivide(local, NanosecondsPerDay);
         return ((long)days, (long)(local - days * NanosecondsPerDay));
     }

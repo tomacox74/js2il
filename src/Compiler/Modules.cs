@@ -93,6 +93,7 @@ public sealed class ModuleDefinition
     /// </summary>
     public bool UsesNativeStaticEsm { get; set; }
     public bool UsesScriptSemantics { get; set; }
+    internal bool UsesEvalScriptSemantics { get; set; }
 
     internal string? DeferredSyntaxError { get; set; }
     internal string? DeferredResolutionError { get; set; }

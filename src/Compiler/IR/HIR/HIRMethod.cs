@@ -20,5 +20,7 @@ public sealed class HIRMethod : HIRNode
     /// </summary>
     public bool IsLexicallyEnclosedByDerivedConstructor { get; init; }
 
+    internal bool CaptureScriptCompletion { get; init; }
+
     public required HIRBlock Body { get; init; }
 }

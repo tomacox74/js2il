@@ -134,14 +134,30 @@ namespace JavaScriptRuntime
             var callArgs = args ?? System.Array.Empty<object?>();
             if (RuntimeServices.TryCreatePreparedDynamicFunction(callArgs, out var prepared))
                 return prepared!;
-            var (parameterNames, body) = JavaScriptRuntime.Function.PrepareDynamicFunctionSource(callArgs);
+            var (parameters, body) = JavaScriptRuntime.Function.PrepareDynamicFunctionText(callArgs);
+            var context = RuntimeExecutionContext.CurrentOrOverride;
+            if (context?.Services.TryResolve<Jroc.Runtime.IJsDynamicCodeCompiler>(out var compiler) == true
+                && compiler is not null)
+            {
+                var function = compiler.CompileFunction(parameters, body)();
+                if (!CallableOperations.IsCallable(function))
+                {
+                    throw new InvalidOperationException("The dynamic compiler did not return a callable function.");
+                }
+                JavaScriptRuntime.Function.DefineMetadataProperty(function!, "name", "anonymous");
+                if (function is JsFunctionObject jsFunction)
+                {
+                    jsFunction.SourceText = $"function anonymous({parameters}\n) {{\n{body}\n}}";
+                }
+                return function!;
+            }
             if (body.Length == 0)
             {
                 var bodyObject = new EmptyDynamicFunctionBody();
                 BuiltinFunctionVariadic function = bodyObject.Invoke;
                 JavaScriptRuntime.Function.InitializeFunctionInstance(
                     function,
-                    parameterNames.Length,
+                    parameters.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length,
                     "anonymous",
                     requiresInvocationContext: false);
                 JavaScriptRuntime.Function.MarkConstructible(function);
@@ -700,6 +716,14 @@ namespace JavaScriptRuntime
             dict.TryAdd(nameof(GlobalThis.Function), Function);
             DefineNonEnumerableDataProperty(nameof(GlobalThis.Function), dict[nameof(GlobalThis.Function)]);
 
+            if (ServiceProvider?.TryResolve<Jroc.Runtime.IJsDynamicCodeCompiler>(out var dynamicCompiler) == true
+                && dynamicCompiler is not null)
+            {
+                var constructor = ShadowRealm.Constructor;
+                dict.TryAdd(nameof(ShadowRealm), constructor);
+                DefineNonEnumerableDataProperty(nameof(ShadowRealm), constructor);
+            }
+
             dict.TryAdd(nameof(GlobalThis.SharedArrayBuffer), SharedArrayBuffer);
             DefineNonEnumerableDataProperty(nameof(GlobalThis.SharedArrayBuffer), dict[nameof(GlobalThis.SharedArrayBuffer)]);
 
@@ -905,6 +929,22 @@ namespace JavaScriptRuntime
             DefineNonEnumerableDataProperty(nameof(escape), dict[nameof(escape)]);
             dict.TryAdd(nameof(unescape), GetFunctionValue(nameof(unescape)));
             DefineNonEnumerableDataProperty(nameof(unescape), dict[nameof(unescape)]);
+
+            if (ServiceProvider?.TryResolve<GlobalThisOptions>(out var globalOptions) == true
+                && globalOptions?.IsShadowRealm == true)
+            {
+                foreach (var hostGlobal in new[]
+                {
+                    nameof(console), nameof(process), nameof(performance), nameof(Buffer),
+                    nameof(AbortController), nameof(AbortSignal), nameof(URL), nameof(URLSearchParams),
+                    nameof(setTimeout), nameof(clearTimeout), nameof(setImmediate), nameof(clearImmediate),
+                    nameof(setInterval), nameof(clearInterval), nameof(gc)
+                })
+                {
+                    PropertyDescriptorStore.Delete(this, hostGlobal);
+                    dict.Remove(hostGlobal);
+                }
+            }
 
             _originalGlobalBindings = new Dictionary<string, object?>(dict, StringComparer.Ordinal);
             ApplyHostGlobalBindings(dict);

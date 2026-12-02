@@ -109,6 +109,10 @@ internal enum RuntimeIntrinsicSlot
     UrlSearchParamsIteratorPrototype,
     AbortControllerPrototype,
     AbortSignalPrototype,
+    AbstractModuleSourceConstructor,
+    AbstractModuleSourcePrototype,
+    ShadowRealmConstructor,
+    ShadowRealmPrototype,
 
     Count
 }

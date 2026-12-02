@@ -30,7 +30,9 @@ public sealed partial class HIRToLIRLowerer
             }
             _methodBodyIR.Instructions.Add(new LIRCallIntrinsicStaticVoid(
                 nameof(JavaScriptRuntime.ObjectRuntime),
-                nameof(JavaScriptRuntime.ObjectRuntime.InstantiateGlobalDeclarations),
+                _scope.UsesGlobalEvalDeclarations
+                    ? nameof(JavaScriptRuntime.ObjectRuntime.InstantiateEvalGlobalDeclarations)
+                    : nameof(JavaScriptRuntime.ObjectRuntime.InstantiateGlobalDeclarations),
                 arguments));
             return;
         }
@@ -173,11 +175,13 @@ public sealed partial class HIRToLIRLowerer
                 return TryStoreToBinding(binding, initialValue, out _);
             }
             var result = CreateTempVariable();
+            var initializer = binding.Kind == BindingKind.Function
+                ? binding.DeclaringScope.UsesGlobalEvalDeclarations
+                    ? nameof(JavaScriptRuntime.ObjectRuntime.InitializeEvalGlobalFunctionBinding)
+                    : nameof(JavaScriptRuntime.ObjectRuntime.InitializeGlobalFunctionBinding)
+                : nameof(JavaScriptRuntime.ObjectRuntime.InitializeGlobalLexicalBinding);
             _methodBodyIR.Instructions.Add(new LIRCallIntrinsicStatic(
-                nameof(JavaScriptRuntime.ObjectRuntime),
-                binding.Kind == BindingKind.Function
-                    ? nameof(JavaScriptRuntime.ObjectRuntime.InitializeGlobalFunctionBinding)
-                    : nameof(JavaScriptRuntime.ObjectRuntime.InitializeGlobalLexicalBinding),
+                nameof(JavaScriptRuntime.ObjectRuntime), initializer,
                 new[] { name, EnsureObject(initialValue) }, result));
             DefineTempStorage(result, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
             return true;

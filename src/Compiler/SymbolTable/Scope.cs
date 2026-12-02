@@ -200,6 +200,8 @@ public class Scope
     /// </summary>
     public bool UsesGlobalScopeSemantics { get; set; }
     public bool UsesScriptSemantics { get; set; }
+    internal bool UsesEvalScriptSemantics { get; set; }
+    internal bool UsesGlobalEvalDeclarations { get; set; }
 
     /// <summary>
     /// Authoritative .NET namespace for this scope's generated type (if any).

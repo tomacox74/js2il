@@ -33,7 +33,7 @@ public static partial class Temporal
 
     // The earliest PlainDate can be a relative date even though its midnight is not a PlainDateTime.
     private static TemporalCalendarObject CreateDurationRelativeDate(ISODate date)
-        => new("PlainDateTime", date.Year, date.Month, date.Day, 0, default, null, 0);
+        => new("PlainDateTime", date.Year, date.Month, date.Day, 0, default);
 
     private static TemporalCalendarObject AddRelativeDuration(TemporalCalendarObject relative, TemporalDuration duration)
     {
@@ -41,15 +41,13 @@ public static partial class Temporal
         {
             return relative;
         }
-        ValidateDurationRelativeDateTime(relative);
-        var (days, time) = AddFixedCivilDateTime(relative, duration, 1, reject: false);
         var intrinsics = RuntimeIntrinsics.Current;
         if (relative.Kind == "ZonedDateTime")
         {
-            return CreateZonedDateTime(days * NanosecondsPerDay + time
-                - relative.OffsetMinutes * TimeUnitLength(TimeUnit.Minute),
-                (relative.TimeZoneId!, relative.OffsetMinutes), intrinsics);
+            return AddZonedDuration(relative, duration, intrinsics, 1, reject: false);
         }
+        ValidateDurationRelativeDateTime(relative);
+        var (days, time) = AddFixedCivilDateTime(relative, duration, 1, reject: false);
         if (days < -100_000_001 || days > 100_000_000)
         {
             throw new RangeError("Temporal relative duration is outside the supported range");
@@ -70,11 +68,17 @@ public static partial class Temporal
         => new BigInteger(ISODaysFromEpoch(new ISODate(value.Year, value.Month, value.Day))) * NanosecondsPerDay
             + value.Time.Nanoseconds;
 
+    private static BigInteger RelativeInstant(TemporalCalendarObject value)
+        => value.Kind == "ZonedDateTime" ? value.EpochNanoseconds : RelativeEpoch(value);
+
     private static double TotalRelativeDuration(TemporalCalendarObject relative, TemporalDuration duration, int unit)
     {
         var target = AddRelativeDuration(relative, duration);
-        var start = RelativeEpoch(relative);
-        var delta = RelativeEpoch(target) - start;
+        var delta = RelativeInstant(target) - RelativeInstant(relative);
+        if (relative.TimeZone?.IsNamed == true && unit <= DateTimeDayUnit)
+        {
+            return TotalNamedZoneDuration(relative, target, delta, (DateUnit)unit);
+        }
         if (unit >= DateTimeDayUnit)
         {
             if (unit == DateTimeDayUnit && relative.Kind == "ZonedDateTime")
@@ -99,6 +103,36 @@ public static partial class Temporal
         var lower = At(whole);
         var upper = At(whole + delta.Sign);
         if ((delta - upper).Sign == delta.Sign)
+        {
+            whole += delta.Sign;
+            lower = upper;
+            upper = At(whole + delta.Sign);
+        }
+        var interval = BigInteger.Abs(upper - lower);
+        return DivideDuration(whole * interval + delta - lower, interval);
+    }
+
+    private static double TotalNamedZoneDuration(TemporalCalendarObject relative, TemporalCalendarObject target,
+        BigInteger delta, DateUnit unit)
+    {
+        if (delta.IsZero)
+        {
+            return 0d;
+        }
+        var date = new ISODate(relative.Year, relative.Month, relative.Day);
+        var days = ISODaysFromEpoch(date);
+        var whole = DifferenceZonedDatePart(relative, date, target.EpochNanoseconds, unit).In(unit);
+        BigInteger At(long n)
+            => ZonedDateAnchor(relative, AddISODateDifference(date, default(ISODateDifference).At(unit, n)), days)
+                - relative.EpochNanoseconds;
+        var lower = At(whole);
+        if (lower == delta)
+        {
+            return whole;
+        }
+        var upper = At(whole + delta.Sign);
+        // Skipped dates can put two distinct date amounts at the same instant.
+        while ((delta - upper).Sign == delta.Sign)
         {
             whole += delta.Sign;
             lower = upper;
@@ -141,9 +175,17 @@ public static partial class Temporal
             if (relative.Kind == "ZonedDateTime" && duration.Sign == 0 && largest <= DateTimeDayUnit
                 && smallest > DateTimeDayUnit && (smallest != DateTimeNanosecondUnit || increment != 1))
             {
-                ValidateZonedTimeRoundingDay(relative.EpochNanoseconds, 1);
+                if (relative.TimeZone!.IsNamed)
+                {
+                    TemporalInstant.ValidateNanoseconds(ZonedDateAnchor(relative, ZonedEpochDays(relative) + 1,
+                        ZonedEpochDays(relative)));
+                }
+                else
+                {
+                    ValidateZonedTimeRoundingDay(relative.EpochNanoseconds, 1);
+                }
             }
-            return DifferenceFixedCivilDateTimes(relative, AddRelativeDuration(relative, duration),
+            return DifferenceCivilDateTimes(relative, AddRelativeDuration(relative, duration),
                 largest, smallest, increment, mode, since: false);
         }
         if (largest < DateTimeDayUnit || HasCalendarDuration(duration))

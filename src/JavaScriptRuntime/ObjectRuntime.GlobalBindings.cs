@@ -17,6 +17,14 @@ public static partial class ObjectRuntime
 
     public static void InstantiateGlobalDeclarations(
         string lexicalNames, string constantNames, string functionNames, string variableNames)
+        => InstantiateGlobalDeclarationsCore(lexicalNames, constantNames, functionNames, variableNames, configurable: false);
+
+    public static void InstantiateEvalGlobalDeclarations(
+        string lexicalNames, string constantNames, string functionNames, string variableNames)
+        => InstantiateGlobalDeclarationsCore(lexicalNames, constantNames, functionNames, variableNames, configurable: true);
+
+    private static void InstantiateGlobalDeclarationsCore(
+        string lexicalNames, string constantNames, string functionNames, string variableNames, bool configurable)
     {
         var global = GlobalThis.globalThis;
         var context = RuntimeExecutionContext.CurrentOrOverride
@@ -66,11 +74,11 @@ public static partial class ObjectRuntime
         }
         foreach (var name in functions)
         {
-            InitializeGlobalFunctionBinding(name, null);
+            InitializeGlobalFunctionBindingCore(name, null, configurable);
         }
         foreach (var name in variables)
         {
-            EnsureGlobalVarBinding(name);
+            EnsureGlobalVarBindingCore(name, configurable);
         }
         context.GlobalVarDeclaredNames.UnionWith(variables);
         context.GlobalVarDeclaredNames.UnionWith(functions);
@@ -91,6 +99,12 @@ public static partial class ObjectRuntime
     }
 
     public static object? InitializeGlobalFunctionBinding(string name, object? value)
+        => InitializeGlobalFunctionBindingCore(name, value, configurable: false);
+
+    public static object? InitializeEvalGlobalFunctionBinding(string name, object? value)
+        => InitializeGlobalFunctionBindingCore(name, value, configurable: true);
+
+    private static object? InitializeGlobalFunctionBindingCore(string name, object? value, bool configurable)
     {
         var global = GlobalThis.globalThis;
         if (!TryGetOwnPropertyDescriptor(global, name, out var descriptor) || descriptor.Configurable)
@@ -100,7 +114,7 @@ public static partial class ObjectRuntime
                 ["value"] = value,
                 ["writable"] = true,
                 ["enumerable"] = true,
-                ["configurable"] = false
+                ["configurable"] = configurable
             };
             defineProperty(global, name, attributes);
         }

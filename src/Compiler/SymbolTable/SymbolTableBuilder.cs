@@ -363,8 +363,11 @@ namespace Jroc.SymbolTables
             {
                 ModuleId = module.ModuleId,
                 ModulePath = module.Path,
-                UsesScriptSemantics = module.UsesScriptSemantics
+                UsesScriptSemantics = module.UsesScriptSemantics,
+                UsesEvalScriptSemantics = module.UsesEvalScriptSemantics
             };
+            globalScope.UsesGlobalEvalDeclarations = module.UsesEvalScriptSemantics
+                && !ArgumentsObjectSemantics.IsStrictScope(globalScope);
 
             foreach (var (node, span) in module.DebugSequencePointOverrides)
             {

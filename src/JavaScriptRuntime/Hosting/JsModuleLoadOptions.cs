@@ -22,4 +22,7 @@ public sealed class JsModuleLoadOptions
     /// Optional host-provided runtime intrinsics applied to the hosted JavaScript global object.
     /// </summary>
     public HostRuntimeIntrinsicDescriptors HostRuntimeIntrinsics { get; init; } = HostRuntimeIntrinsicDescriptors.Empty;
+
+    /// <summary>Opt-in backend for runtime-supplied Function constructor source. Does not enable eval.</summary>
+    public IJsDynamicCodeCompiler? DynamicCodeCompiler { get; init; }
 }

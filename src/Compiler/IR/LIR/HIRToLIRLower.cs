@@ -253,7 +253,10 @@ public sealed partial class HIRToLIRLowerer
             callableRegistry,
             generatedFunctionObjectRegistry,
             preserveNonClassDoubleReturn,
-            runtimeIntrinsicCatalog);
+            runtimeIntrinsicCatalog)
+        {
+            _captureScriptCompletion = hirMethod.CaptureScriptCompletion
+        };
         lowerer.CollectStringBuilderAccumulatorCandidates(hirMethod.Body.Statements);
 
         // If default parameter initialization failed, fall back to legacy emitter
@@ -307,9 +310,11 @@ public sealed partial class HIRToLIRLowerer
             return false;
         }
 
-        // Native static ES module linking prologue: register live exports, mark __esModule, require
-        // source modules, and initialize default/namespace imports before the module body executes.
-        lowerer.EmitNativeEsModulePrologueIfNeeded();
+        var body = hirMethod.Body;
+        if (!lowerer.TryEmitNativeEsModulePrologue(ref body))
+        {
+            return false;
+        }
 
         // For generators, emit one-time parameter initialization guarded by GeneratorScope._started,
         // then emit a state switch based on GeneratorScope._genState.
@@ -322,7 +327,7 @@ public sealed partial class HIRToLIRLowerer
             lowerer.EmitGeneratorStateSwitchIfNeeded();
         }
         
-        if (lowerer.TryLowerStatement(hirMethod.Body))
+        if (lowerer.TryLowerStatement(body))
         {
             // If a return epilogue is needed (for try/finally), emit it at the end.
             if (lowerer._needsReturnEpilogueBlock && lowerer._methodBodyIR.ReturnEpilogueLabelId.HasValue)

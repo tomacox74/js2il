@@ -38,6 +38,18 @@
     "entries": [
       {
         "clause": "19.4",
+        "feature": "Hosted ShadowRealm proposal",
+        "status": "Supported with Limitations",
+        "specUrl": "https://tc39.es/proposal-shadowrealm/",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/built-ins/ShadowRealm/RemainingConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/ShadowRealm/prototype/evaluate/RemainingConformanceExecutionTests.cs",
+          "tests/Jroc.Test262.Tests/built-ins/ShadowRealm/prototype/importValue/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "On the development branch, a hosted realm can enable ShadowRealm by opting in to JrocDynamicCodeCompiler. Evaluation uses a distinct global and intrinsic graph on the same agent. Primitives and fresh callable wrappers cross the realm boundary, with boundary errors created in the corresponding caller realm. importValue loads bundled modules asynchronously. This does not enable eval, unbundled module discovery, or the proposal in default ahead-of-time execution."
+      },
+      {
+        "clause": "19.4",
         "feature": "Temporal.PlainDate ISO construction, comparison and calendar arithmetic",
         "status": "Supported with Limitations",
         "specUrl": "https://tc39.es/proposal-temporal/#sec-temporal-plaindate-objects",
@@ -77,7 +89,7 @@
           "test/built-ins/Temporal/PlainDate/prototype/weekOfYear/basic.js",
           "test/built-ins/Temporal/PlainDateTime/prototype/yearOfWeek/basic.js"
         ],
-        "notes": "Supports ISO construction, from, compare, equals, Gregorian date/calendar accessors, add/subtract, toString and toJSON. On the development branch, PlainDate and PlainDateTime expose ISO weekOfYear and yearOfWeek, and PlainDate supports since and until with calendar-relative rounding. PlainDate also supports with, withCalendar, toPlainDateTime, toPlainMonthDay and toPlainYearMonth. Conversion accepts ISO strings, property bags and supported calendar-bearing Temporal slots. Calendar arithmetic constrains or rejects the target month before adding weeks and exact whole days, including time-unit balancing toward zero. Calendar-relative Duration.total and non-ISO calendars remain unsupported. ZonedDateTime is limited to UTC and minute-precision fixed offsets. toLocaleString returns the base ISO representation, not localized output."
+        "notes": "Supports ISO construction, from, compare, equals, Gregorian date/calendar accessors, add/subtract, toString and toJSON. On the development branch, PlainDate and PlainDateTime expose ISO weekOfYear and yearOfWeek, and PlainDate supports since and until with calendar-relative rounding. PlainDate also supports with, withCalendar, toPlainDateTime, toPlainMonthDay and toPlainYearMonth. Conversion accepts ISO strings, property bags and supported calendar-bearing Temporal slots. Calendar arithmetic constrains or rejects the target month before adding weeks and exact whole days, including time-unit balancing toward zero. Non-ISO calendars remain unsupported. toLocaleString returns the base ISO representation, not localized output."
       },
       {
         "clause": "19.4",
@@ -121,7 +133,7 @@
       },
       {
         "clause": "19.4",
-        "feature": "Temporal.ZonedDateTime UTC and fixed-offset conversion, projection and arithmetic",
+        "feature": "Temporal.ZonedDateTime time-zone conversion, projection and arithmetic",
         "status": "Supported with Limitations",
         "specUrl": "https://tc39.es/proposal-temporal/#sec-temporal-zoneddatetime-objects",
         "testScripts": [
@@ -131,7 +143,7 @@
           "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/toInstant/TemporalConversionExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/ZonedDateTime/prototype/toPlainDateTime/TemporalConversionExecutionTests.cs"
         ],
-        "notes": "The development branch supports conversion from ISO strings and property bags, comparison by epoch nanoseconds, and equality by instant and time-zone identifier. It exposes offset fields and projections to Instant, PlainDate, PlainDateTime and PlainTime. PlainDate and PlainDateTime can convert to ZonedDateTime. ZonedDateTime supports add, subtract, since, until, round, with and withPlainTime. UTC and whole-minute fixed offsets have no transitions and getTimeZoneTransition returns null. Named zones and daylight-saving transitions are not implemented."
+        "notes": "The development branch supports UTC, whole-minute fixed offsets, and IANA named zones available through the host time-zone database. Named-zone conversions and calendar arithmetic use the offset at the relevant instant and resolve skipped or repeated local times. Named-zone operations are limited to the host date range and time-zone precision; getTimeZoneTransition is not implemented for zones whose offset can change. UTC and fixed offsets retain the full Temporal instant range."
       },
       {
         "clause": "19.4",
@@ -142,7 +154,7 @@
           "tests/Jroc.Test262.Tests/built-ins/Temporal/Now/instant/TemporalConformanceExecutionTests.cs",
           "tests/Jroc.Test262.Tests/built-ins/Temporal/Now/zonedDateTimeISO/TemporalConformanceExecutionTests.cs"
         ],
-        "notes": "On the development branch, instant, timeZoneId, zonedDateTimeISO, plainDateTimeISO, plainDateISO and plainTimeISO read the host clock. Explicit time zones support UTC and whole-minute fixed offsets. The default zone is UTC on UTC hosts; other hosts use their current offset as a fixed-offset identifier until named-zone rules are supported."
+        "notes": "On the development branch, instant, timeZoneId, zonedDateTimeISO, plainDateTimeISO, plainDateISO and plainTimeISO read the host clock. Explicit time zones support UTC, whole-minute fixed offsets and names available through the host time-zone database. The default uses the host name when available, otherwise its current fixed offset."
       },
       {
         "clause": "19.4",
@@ -178,7 +190,7 @@
           "test/built-ins/Temporal/Instant/prototype/toString/negative-instant-rounding.js",
           "test/built-ins/Temporal/Instant/prototype/since/float64-representable-integer.js"
         ],
-        "notes": "Supports the ToBigInt constructor, exact epoch factories, branded epoch getters with floor-based milliseconds, ISO date-time parsing with explicit offsets, extended Gregorian years, leap seconds, annotation validation, from, compare and equals. On the development branch, Instant conversion reads ZonedDateTime's epoch slot without invoking its string conversion; toZonedDateTimeISO accepts UTC or a whole-minute fixed offset. Other instant-like objects must convert to string primitives. add/subtract accept time units and reject nonzero day/calendar fields; results preserve exact BigInt arithmetic and the Instant range. since/until create intrinsic Duration values, preserving conversion and option access order, increment validation, signed rounding, exact balancing, positive-zero fields and binary64 slot conversion. Unit names are validated on read; unit-group validation follows the remaining option reads. round supports six time units and nine timeline-directed modes, including pre-epoch instants and whole-day-dividing increments. toJSON and toString provide UTC ISO formatting; toString also supports UTC and minute-precision fixed-offset time zones, including ISO date/time strings identifying those zones and offset date rollover at the Instant boundaries. toLocaleString uses the base ISO representation without Intl.DateTimeFormat. Named time zones and Intl-aware formatting remain unsupported."
+        "notes": "Supports the ToBigInt constructor, exact epoch factories, branded epoch getters with floor-based milliseconds, ISO date-time parsing with explicit offsets, extended Gregorian years, leap seconds, annotation validation, from, compare and equals. On the development branch, Instant conversion reads ZonedDateTime's epoch slot without invoking its string conversion. toZonedDateTimeISO and toString accept UTC, whole-minute fixed offsets, and named zones in the host time-zone range. Other instant-like objects must convert to string primitives. add/subtract accept time units and reject nonzero day/calendar fields; results preserve exact BigInt arithmetic and the Instant range. since/until create intrinsic Duration values, preserving conversion and option access order, increment validation, signed rounding, exact balancing, positive-zero fields and binary64 slot conversion. Unit names are validated on read; unit-group validation follows the remaining option reads. round supports six time units and nine timeline-directed modes, including pre-epoch instants and whole-day-dividing increments. toJSON and default toString provide UTC ISO formatting. toLocaleString uses the base ISO representation without Intl.DateTimeFormat."
       },
       {
         "clause": "19.4",
@@ -251,11 +263,12 @@
           "test/built-ins/Temporal/Duration/from/order-of-operations.js",
           "test/built-ins/Temporal/Duration/compare/compare-no-precision-loss.js",
           "test/built-ins/Temporal/Duration/prototype/with/sign-conflict-throws-rangeerror.js",
+          "test/built-ins/Temporal/Duration/prototype/round/rounding-increment-relativeto.js",
           "test/built-ins/Temporal/Duration/prototype/add/precision-no-floating-point-loss.js",
           "test/built-ins/Temporal/Duration/prototype/subtract/subclassing-ignored.js",
           "test/built-ins/Temporal/Duration/prototype/toString/throws-when-rounded-duration-is-invalid.js"
         ],
-        "notes": "Supports the ten-field Duration constructor, from, branded field accessors, sign, blank, abs, negated and with. Duration-like property bags are read and converted in alphabetical order; ISO duration strings preserve fractional time units exactly. Mixed signs, nonintegral fields, calendar-field limits and the normalized 2^53-second bound are validated. Immutable result operations create base Duration values without consulting constructor or species overrides. add and subtract support day/time units with exact nanosecond arithmetic; years, months and weeks are rejected by those operations. On the development branch, compare, total and round support relativeTo in the ISO calendar, including UTC and whole-minute fixed-offset ZonedDateTime values. total converts the exact ratio to binary64 in one rounding step. Named time zones and non-ISO calendars are not implemented. toString and toJSON produce ISO duration strings; toString supports fractional-second precision, second-or-finer smallestUnit and nine signed rounding modes. toLocaleString uses the base ISO representation, not Intl.DurationFormat. valueOf rejects numeric coercion with TypeError."
+        "notes": "Supports the ten-field Duration constructor, from, branded field accessors, sign, blank, abs, negated and with. Duration-like property bags are read and converted in alphabetical order; ISO duration strings preserve fractional time units exactly. Mixed signs, nonintegral fields, calendar-field limits and the normalized 2^53-second bound are validated. Immutable result operations create base Duration values without consulting constructor or species overrides. add and subtract support day/time units with exact nanosecond arithmetic. On the development branch, compare, total and round support relativeTo in the ISO calendar, including ZonedDateTime values in host-supported named zones. Calendar units account for local-day length and elapsed time units use the instant timeline. Non-ISO calendars remain unsupported. toString and toJSON produce ISO duration strings; toLocaleString does not use Intl.DurationFormat. valueOf rejects numeric coercion with TypeError."
       },
       {
         "clause": "19.4.1",

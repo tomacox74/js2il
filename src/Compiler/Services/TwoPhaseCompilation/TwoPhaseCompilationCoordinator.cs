@@ -1235,6 +1235,7 @@ public sealed class TwoPhaseCompilationCoordinator
 
         var collector = new CallableDependencyCollector(symbolTable, _registry, _discoveredCallables);
         var graph = collector.Collect();
+        _registry.PlanDeferredTailCallResults(graph);
         var plan = CompilationPlanner.ComputePlan(graph);
         LastComputedPlan = plan;
 

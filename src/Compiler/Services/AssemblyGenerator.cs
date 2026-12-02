@@ -821,6 +821,36 @@ namespace Jroc.Services
             artifact.Materialize(outputPath);
         }
 
+        private BlobBuilder? EmitObjectMethodSources()
+        {
+            var payload = new BlobBuilder();
+            var registry = _serviceProvider.GetRequiredService<GeneratedFunctionObjectRegistry>();
+            foreach (var function in registry.GetMetadataInStableOrder())
+            {
+                if (function.Plan.Callable.ObjectMethodSource is { } source)
+                {
+                    payload.WriteInt32(MetadataTokens.GetToken(function.TypeHandle));
+                    payload.WriteInt32(source.Length);
+                    payload.WriteUTF16(source);
+                }
+            }
+
+            if (payload.Count == 0)
+            {
+                return null;
+            }
+
+            var resources = new BlobBuilder();
+            resources.WriteInt32(payload.Count);
+            resources.LinkSuffix(payload);
+            _metadataBuilder.AddManifestResource(
+                ManifestResourceAttributes.Private,
+                _metadataBuilder.GetOrAddString("Jroc.ObjectMethodSources.v1"),
+                implementation: default,
+                offset: 0);
+            return resources;
+        }
+
         private JrocCompiledAssemblyArtifact CreateCompiledAssemblyArtifact(
             string name,
             IReadOnlyList<string> moduleIds,
@@ -829,6 +859,7 @@ namespace Jroc.Services
             JrocFacadeNamePlan facadeNames)
         {
             var options = _serviceProvider.GetRequiredService<CompilerOptions>();
+            var managedResources = EmitObjectMethodSources();
 
             DebugDirectoryBuilder? debugDirectoryBuilder = null;
             byte[]? pdbBytes = null;
@@ -848,6 +879,7 @@ namespace Jroc.Services
                 new MetadataRootBuilder(_metadataBuilder),
                 _ilBuilder,
                 mappedFieldData: null,
+                managedResources: managedResources,
                 entryPoint: this._entryPoint,
                 flags: CorFlags.ILOnly,
                 debugDirectoryBuilder: debugDirectoryBuilder);

@@ -21,12 +21,11 @@ public static partial class Temporal
         DefineTemporalGetter(prototype, "epochMilliseconds", receiver =>
             (double)FloorDivide(RequireZonedDateTime(receiver).EpochNanoseconds, 1_000_000));
         DefineTemporalGetter(prototype, "timeZoneId", receiver => RequireZonedDateTime(receiver).TimeZoneId);
-        DefineTemporalGetter(prototype, "offsetNanoseconds", receiver =>
-            (double)(RequireZonedDateTime(receiver).OffsetMinutes * TimeUnitLength(TimeUnit.Minute)));
-        DefineTemporalGetter(prototype, "offset", receiver => FormatOffsetTimeZoneIdentifier(RequireZonedDateTime(receiver).OffsetMinutes));
+        DefineTemporalGetter(prototype, "offsetNanoseconds", receiver => (double)RequireZonedDateTime(receiver).OffsetNanoseconds);
+        DefineTemporalGetter(prototype, "offset", receiver => FormatOffsetNanoseconds(RequireZonedDateTime(receiver).OffsetNanoseconds));
         DefineTemporalGetter(prototype, "hoursInDay", receiver =>
         {
-            var (start, end) = GetFixedZonedDayBounds(RequireZonedDateTime(receiver));
+            var (start, end) = GetZonedDayBounds(RequireZonedDateTime(receiver));
             return (double)(end - start) / TimeUnitLength(TimeUnit.Hour);
         });
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "toInstant",
@@ -50,28 +49,27 @@ public static partial class Temporal
             (BuiltinFunction1)((receiver, zone) =>
             {
                 var value = RequireZonedDateTime(receiver);
-                return CreateZonedDateTime(value.EpochNanoseconds, ToFixedTimeZone(zone), intrinsics);
+                return CreateZonedDateTime(value.EpochNanoseconds, ToTemporalTimeZone(zone), intrinsics);
             }), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "withCalendar",
             (BuiltinFunction1)((receiver, calendar) =>
             {
                 var value = RequireZonedDateTime(receiver);
                 ToCalendarIdentifier(calendar);
-                return CreateZonedDateTime(value.EpochNanoseconds, (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+                return CreateZonedDateTime(value.EpochNanoseconds, value.TimeZone!, intrinsics);
             }), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "startOfDay",
             (BuiltinFunction0)(receiver =>
             {
                 var value = RequireZonedDateTime(receiver);
-                return CreateZonedDateTime(value.EpochNanoseconds - value.Time.Nanoseconds,
-                    (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+                return CreateZonedDateTime(value.TimeZone!.StartOfDay(ZonedEpochDays(value)), value.TimeZone, intrinsics);
             }), 0d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "equals",
             (BuiltinFunction1)((receiver, other) =>
             {
                 var value = RequireZonedDateTime(receiver);
                 var candidate = ToTemporalZonedDateTime(other, null, intrinsics);
-                return value.EpochNanoseconds == candidate.EpochNanoseconds && value.TimeZoneId == candidate.TimeZoneId;
+                return value.EpochNanoseconds == candidate.EpochNanoseconds && SameTimeZone(value, candidate);
             }), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "add",
             (BuiltinFunction2)((receiver, duration, options) => AddZonedDateTime(RequireZonedDateTime(receiver),
@@ -80,26 +78,22 @@ public static partial class Temporal
             (BuiltinFunction2)((receiver, duration, options) => AddZonedDateTime(RequireZonedDateTime(receiver),
                 duration, options, intrinsics, -1)), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "since",
-            (BuiltinFunction2)((receiver, other, options) => DifferenceFixedCivilDateTimes(RequireZonedDateTime(receiver),
+            (BuiltinFunction2)((receiver, other, options) => DifferenceCivilDateTimes(RequireZonedDateTime(receiver),
                 ToTemporalZonedDateTime(other, null, intrinsics), options, since: true)), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "until",
-            (BuiltinFunction2)((receiver, other, options) => DifferenceFixedCivilDateTimes(RequireZonedDateTime(receiver),
+            (BuiltinFunction2)((receiver, other, options) => DifferenceCivilDateTimes(RequireZonedDateTime(receiver),
                 ToTemporalZonedDateTime(other, null, intrinsics), options, since: false)), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "round",
-            (BuiltinFunction1)((receiver, options) =>
-            {
-                var value = RequireZonedDateTime(receiver);
-                var rounded = RoundFixedCivilTime(value, options);
-                return CreateZonedDateTime(value.EpochNanoseconds + rounded - value.Time.Nanoseconds,
-                    (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
-            }), 1d);
+            (BuiltinFunction1)((receiver, options) => RoundZonedDateTime(RequireZonedDateTime(receiver), options, intrinsics)), 1d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "withPlainTime",
             (BuiltinFunction1)((receiver, time) =>
             {
                 var value = RequireZonedDateTime(receiver);
-                var replacement = time is null ? 0 : ToTemporalTime(time).Nanoseconds;
-                return CreateZonedDateTime(value.EpochNanoseconds + replacement - value.Time.Nanoseconds,
-                    (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+                var zone = value.TimeZone!;
+                var days = ZonedEpochDays(value);
+                var epoch = time is null ? zone.StartOfDay(days)
+                    : zone.ResolveLocal(new BigInteger(days) * NanosecondsPerDay + ToTemporalTime(time).Nanoseconds);
+                return CreateZonedDateTime(epoch, zone, intrinsics);
             }), 0d);
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "with",
             (BuiltinFunction2)((receiver, item, options) => WithZonedDateTime(RequireZonedDateTime(receiver),
@@ -107,7 +101,7 @@ public static partial class Temporal
         GlobalThis.DefineBuiltinFunctionProperty(prototype, "getTimeZoneTransition",
             (BuiltinFunction1)((receiver, direction) =>
             {
-                RequireZonedDateTime(receiver);
+                var value = RequireZonedDateTime(receiver);
                 if (direction is not string)
                 {
                     if (direction is null)
@@ -124,6 +118,10 @@ public static partial class Temporal
                 {
                     throw new RangeError("Invalid Temporal transition direction");
                 }
+                if (value.TimeZone!.CanChangeOffset)
+                {
+                    throw new RangeError("Temporal transition queries for named time zones are not supported");
+                }
                 return JsNull.Null;
             }), 1d);
     }
@@ -139,10 +137,17 @@ public static partial class Temporal
         return ZonedDateTimeFromFields(item!, options, intrinsics, baseline: value);
     }
 
-    private static (BigInteger Start, BigInteger End) GetFixedZonedDayBounds(TemporalCalendarObject value)
+    private static bool SameTimeZone(TemporalCalendarObject first, TemporalCalendarObject second)
+        => string.Equals(first.TimeZoneId, second.TimeZoneId, StringComparison.OrdinalIgnoreCase);
+
+    private static long ZonedEpochDays(TemporalCalendarObject value)
+        => ISODaysFromEpoch(new ISODate(value.Year, value.Month, value.Day));
+
+    private static (BigInteger Start, BigInteger End) GetZonedDayBounds(TemporalCalendarObject value)
     {
-        var start = value.EpochNanoseconds - value.Time.Nanoseconds;
-        var end = start + NanosecondsPerDay;
+        var days = ZonedEpochDays(value);
+        var start = value.TimeZone!.StartOfDay(days);
+        var end = value.TimeZone.StartOfDay(days + 1);
         TemporalInstant.ValidateNanoseconds(start);
         TemporalInstant.ValidateNanoseconds(end);
         return (start, end);
@@ -159,37 +164,67 @@ public static partial class Temporal
     {
         var duration = ToTemporalDuration(item);
         var reject = GetRejectOverflow(GetTemporalOptions(options));
-        var (days, time) = AddFixedCivilDateTime(value, duration, sign, reject);
-        var epoch = days * NanosecondsPerDay + time - value.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
-        return CreateZonedDateTime(epoch, (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+        return AddZonedDuration(value, duration, intrinsics, sign, reject);
+    }
+
+    private static TemporalCalendarObject AddZonedDuration(TemporalCalendarObject value, TemporalDuration duration,
+        RuntimeIntrinsics intrinsics, int sign, bool reject)
+    {
+        var zone = value.TimeZone!;
+        var anchor = value.EpochNanoseconds;
+        if (HasCalendarDuration(duration) || duration.Fields[3] != 0)
+        {
+            var date = new ISODate(value.Year, value.Month, value.Day);
+            var days = AddISOCivilDuration(date, duration, sign, 0, reject);
+            anchor = zone.ResolveLocal(days * NanosecondsPerDay + value.Time.Nanoseconds);
+        }
+        return CreateZonedDateTime(anchor + sign * duration.TimeNanoseconds, zone, intrinsics);
+    }
+
+    private static TemporalCalendarObject RoundZonedDateTime(TemporalCalendarObject value, object? options,
+        RuntimeIntrinsics intrinsics)
+    {
+        var zone = value.TimeZone!;
+        var (mode, quantum) = ReadCivilTimeRoundingOptions(value, options);
+        if (quantum == NanosecondsPerDay)
+        {
+            var (start, end) = GetZonedDayBounds(value);
+            return CreateZonedDateTime(start + RoundTimeDuration(value.EpochNanoseconds - start, end - start, mode),
+                zone, intrinsics);
+        }
+        var rounded = RoundTimeDuration(value.Time.Nanoseconds, quantum, mode);
+        var epoch = zone.IsNamed
+            ? zone.ResolveLocal(new BigInteger(ZonedEpochDays(value)) * NanosecondsPerDay + rounded,
+                offset: value.OffsetNanoseconds, offsetMode: "prefer")
+            : value.EpochNanoseconds + rounded - value.Time.Nanoseconds;
+        return CreateZonedDateTime(epoch, zone, intrinsics);
     }
 
     private static TemporalCalendarObject PlainDateTimeToZoned(TemporalCalendarObject value, object? item,
         object? suppliedOptions, RuntimeIntrinsics intrinsics)
     {
-        var zone = ToFixedTimeZone(item);
+        var zone = ToTemporalTimeZone(item);
         var options = GetTemporalOptions(suppliedOptions);
-        GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
-        return CreateZonedDateTime(RelativeEpoch(value) - zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute),
-            zone, intrinsics);
+        var disambiguation = GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
+        return CreateZonedDateTime(zone.ResolveLocal(RelativeEpoch(value), disambiguation), zone, intrinsics);
     }
 
     private static TemporalCalendarObject PlainDateToZoned(TemporalPlainDate value, object? item, RuntimeIntrinsics intrinsics)
     {
         var isBag = !TypeUtilities.IsPrimitive(item) && item is not TemporalCalendarObject { Kind: "ZonedDateTime" };
         var property = isBag ? ObjectRuntime.GetItem(item!, "timeZone") : null;
-        var zone = ToFixedTimeZone(property ?? item);
+        var zone = ToTemporalTimeZone(property ?? item);
         var timeLike = property is not null ? ObjectRuntime.GetItem(item!, "plainTime") : null;
-        var time = timeLike is null ? 0 : ToTemporalTime(timeLike).Nanoseconds;
-        return CreateZonedDateTime(new BigInteger(value.EpochDays) * NanosecondsPerDay + time
-            - zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute), zone, intrinsics);
+        var epoch = timeLike is null ? zone.StartOfDay(value.EpochDays)
+            : zone.ResolveLocal(new BigInteger(value.EpochDays) * NanosecondsPerDay + ToTemporalTime(timeLike).Nanoseconds);
+        return CreateZonedDateTime(epoch, zone, intrinsics);
     }
 
-    private static (string Identifier, int OffsetMinutes) ToFixedTimeZone(object? zone)
+    private static Zone ToTemporalTimeZone(object? zone)
     {
         if (zone is TemporalCalendarObject { Kind: "ZonedDateTime" } value)
         {
-            return (value.TimeZoneId!, value.OffsetMinutes);
+            return value.TimeZone!;
         }
         if (zone is not string text)
         {
@@ -197,7 +232,11 @@ public static partial class Temporal
         }
         if (text.Equals("UTC", StringComparison.OrdinalIgnoreCase) || text.Length is > 0 and <= 6 && text[0] is '+' or '-')
         {
-            return ParseZonedDateTimeTimeZone(text);
+            return ParseTimeZoneIdentifier(text);
+        }
+        if (FindNamedTimeZone(text) is Zone named)
+        {
+            return named;
         }
         var parsed = ParseISODateTime(text, allowDateOnly: true);
         if (parsed.Clock.Length != 0)
@@ -206,46 +245,47 @@ public static partial class Temporal
         }
         if (parsed.Annotations.TimeZone is string identifier)
         {
-            return ParseZonedDateTimeTimeZone(identifier);
+            return ParseTimeZoneIdentifier(identifier);
         }
         if (parsed.Offset is "Z" or "z")
         {
-            return ("UTC", 0);
+            return Zone.Utc;
         }
         if (parsed.Offset.Length == 0)
         {
             throw new RangeError("Temporal time zone string requires a time zone identifier or numeric offset");
         }
-        return ParseZonedDateTimeTimeZone(parsed.Offset);
+        return ParseTimeZoneIdentifier(parsed.Offset);
     }
 
-    private static TemporalCalendarObject CreateZonedDateTime(BigInteger epoch, (string Identifier, int OffsetMinutes) zone,
+    private static TemporalCalendarObject CreateZonedDateTime(BigInteger epoch, Zone zone,
         RuntimeIntrinsics intrinsics)
     {
         TemporalInstant.ValidateNanoseconds(epoch);
-        var (days, time) = SplitEpochAtOffset(epoch, zone.OffsetMinutes);
+        var offset = zone.OffsetAt(epoch);
+        var (days, time) = SplitEpochAtOffset(epoch, offset);
         var date = ISODateFromEpochDays(days);
         var result = new TemporalCalendarObject("ZonedDateTime", date.Year, date.Month, date.Day, time,
-            epoch, zone.Identifier, zone.OffsetMinutes);
+            epoch, zone, offset);
         PrototypeChain.SetPrototype(result, GetCalendarObjectPrototype(intrinsics, "ZonedDateTime"));
         return result;
     }
 
     private static TemporalCalendarObject ToTemporalZonedDateTime(object? item, object? suppliedOptions, RuntimeIntrinsics intrinsics)
     {
-        string ReadOptions(string fallback)
+        (string Disambiguation, string OffsetMode) ReadOptions()
         {
             var options = GetTemporalOptions(suppliedOptions);
-            GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
-            var offset = GetTemporalStringOption(options, "offset", ["prefer", "use", "ignore", "reject"], fallback);
+            var disambiguation = GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
+            var offset = GetTemporalStringOption(options, "offset", ["prefer", "use", "ignore", "reject"], "reject");
             GetRejectOverflow(options);
-            return offset;
+            return (disambiguation, offset);
         }
 
         if (item is TemporalCalendarObject { Kind: "ZonedDateTime" } value)
         {
-            ReadOptions("reject");
-            return CreateZonedDateTime(value.EpochNanoseconds, (value.TimeZoneId!, value.OffsetMinutes), intrinsics);
+            ReadOptions();
+            return CreateZonedDateTime(value.EpochNanoseconds, value.TimeZone!, intrinsics);
         }
         if (item is not string text)
         {
@@ -261,36 +301,20 @@ public static partial class Temporal
         {
             throw new RangeError("Temporal zoned date-time requires a time-zone annotation");
         }
-        var zone = ParseZonedDateTimeTimeZone(zoneName);
+        var zone = ParseTimeZoneIdentifier(zoneName);
         ValidateCalendarIdentifier(parsed.Annotations.Calendar);
         var time = parsed.Clock.Length == 0 ? 0 : ParseISOClockNanoseconds(parsed);
-        var offsetMode = ReadOptions("reject");
+        var (disambiguation, offsetMode) = ReadOptions();
         var days = ISODaysFromEpoch(date);
-        var zoneOffset = zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
-        var offset = parsed.Offset is "Z" or "z" ? 0L : zoneOffset;
-        if (parsed.Offset.Length != 0 && parsed.Offset is not ("Z" or "z"))
+        var local = new BigInteger(days) * NanosecondsPerDay + time;
+        var epoch = parsed.Offset switch
         {
-            offset = ResolveFixedOffset(ParseInstantOffset(parsed.Offset), zoneOffset, offsetMode, days);
-        }
-        return CreateZonedDateTime(new BigInteger(days) * NanosecondsPerDay + time - offset, zone, intrinsics);
-    }
-
-    private static long ResolveFixedOffset(long suppliedOffset, long zoneOffset, string mode, long localDays)
-    {
-        if (mode == "use")
-        {
-            return suppliedOffset;
-        }
-        // Matching an offset first interprets the wall-clock ISO date as UTC, unlike use or ignore.
-        if (mode is "prefer" or "reject" && localDays is < -100_000_000 or > 100_000_000)
-        {
-            throw new RangeError("Temporal wall-clock date is outside the instant day range");
-        }
-        if (mode == "reject" && suppliedOffset != zoneOffset)
-        {
-            throw new RangeError("Offset does not match the Temporal time zone");
-        }
-        return zoneOffset;
+            "Z" or "z" => local,
+            _ when parsed.Clock.Length == 0 => zone.StartOfDay(days),
+            "" => zone.ResolveLocal(local, disambiguation),
+            _ => zone.ResolveLocal(local, disambiguation, ParseInstantOffset(parsed.Offset), offsetMode, matchMinutes: true)
+        };
+        return CreateZonedDateTime(epoch, zone, intrinsics);
     }
 
     private static TemporalCalendarObject ZonedDateTimeFromFields(object item, object? suppliedOptions,
@@ -326,7 +350,7 @@ public static partial class Temporal
         {
             throw new TypeError("Temporal offset must be a string");
         }
-        long? offsetNanoseconds = null;
+        long? offsetNanoseconds = baseline?.OffsetNanoseconds;
         if (offsetValue is string offset)
         {
             if (!ZonedDateTimeOffsetPattern().IsMatch(offset))
@@ -337,14 +361,14 @@ public static partial class Temporal
         }
         fields[(int)TimeUnit.Second] = ReadTime(TimeUnit.Second);
         var timeZone = baseline ?? ObjectRuntime.GetItem(item, "timeZone");
-        var zone = timeZone is null && relativeTo ? default : ToFixedTimeZone(timeZone);
+        var zone = timeZone is null && relativeTo ? null : ToTemporalTimeZone(timeZone);
         var year = ReadDateNumber(item, "year");
         if (baseline is not null && !any && day is null && month is null && monthCode is null && year is null && offsetValue is null)
         {
             throw new TypeError("At least one Temporal zoned date-time field is required");
         }
         var options = GetTemporalOptions(suppliedOptions);
-        GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
+        var disambiguation = GetTemporalStringOption(options, "disambiguation", ["compatible", "earlier", "later", "reject"], "compatible");
         var offsetMode = GetTemporalStringOption(options, "offset", ["prefer", "use", "ignore", "reject"],
             baseline is null ? "reject" : "prefer");
         var reject = GetRejectOverflow(options);
@@ -357,9 +381,8 @@ public static partial class Temporal
             return CreateDurationRelativeDate(date);
         }
         var days = ISODaysFromEpoch(date);
-        var zoneOffset = zone.OffsetMinutes * TimeUnitLength(TimeUnit.Minute);
-        var effectiveOffset = offsetNanoseconds is long supplied
-            ? ResolveFixedOffset(supplied, zoneOffset, offsetMode, days) : zoneOffset;
-        return CreateZonedDateTime(new BigInteger(days) * NanosecondsPerDay + time - effectiveOffset, zone, intrinsics);
+        var epoch = zone!.ResolveLocal(new BigInteger(days) * NanosecondsPerDay + time,
+            disambiguation, offsetNanoseconds, offsetMode);
+        return CreateZonedDateTime(epoch, zone, intrinsics);
     }
 }

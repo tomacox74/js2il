@@ -48,6 +48,7 @@ public sealed class RuntimeStaticStateAuditTests
         new("JavaScriptRuntime.String.substringCache", "thread-local primitive value cache"),
         new("JavaScriptRuntime.String.substringCacheNextIndex", "thread-local primitive value cache"),
         new("JavaScriptRuntime.Symbol._nextId", "process-wide primitive identity allocator"),
+        new("Jroc.Runtime.DynamicScriptRunner._result", "thread-local Script completion restored at evaluation boundaries"),
     ];
 
     private static readonly ApprovedStatic[] ApprovedReadonlyReferenceStatics =
@@ -92,6 +93,7 @@ public sealed class RuntimeStaticStateAuditTests
         new("JavaScriptRuntime.Node.NodeModuleRegistry.ContractsByName", "lazy frozen type metadata"),
         new("JavaScriptRuntime.Node.NodeModuleRegistry.ModulesByName", "lazy frozen type metadata"),
         new("JavaScriptRuntime.Node.Process._platform", "lazy immutable primitive metadata"),
+        new("JavaScriptRuntime.ObjectMethodSources.Sources", "weak-keyed compiled assembly source metadata"),
         new("JavaScriptRuntime.ObjectRuntime._encodedSymbolKeys", "weak-keyed symbol metadata"),
         new("JavaScriptRuntime.ObjectRuntime._integrityStates", "weak-keyed object metadata"),
         new("JavaScriptRuntime.PropertyDescriptorStore._defaultRuntimeStore", "thread-local context-less fallback"),
@@ -133,9 +135,12 @@ public sealed class RuntimeStaticStateAuditTests
         new("JavaScriptRuntime.Symbol._unscopables", "ECMA-262 well-known symbol"),
         new("JavaScriptRuntime.Temporal.DurationFieldNames", "immutable primitive lookup"),
         new("JavaScriptRuntime.Temporal.DurationFieldReadOrder", "immutable primitive lookup"),
+        new("JavaScriptRuntime.Temporal.HostTimeZones", "read-only host time-zone index"),
         new("JavaScriptRuntime.Temporal.TimeFieldMaximums", "immutable primitive lookup"),
         new("JavaScriptRuntime.Temporal.TimeFieldNames", "immutable primitive lookup"),
         new("JavaScriptRuntime.Temporal.TimeFieldReadOrder", "immutable primitive lookup"),
+        new("JavaScriptRuntime.Temporal.UtcZoneIdentifiers", "immutable UTC alias lookup"),
+        new("JavaScriptRuntime.Temporal+Zone.Utc", "immutable UTC time-zone rules"),
         new("JavaScriptRuntime.WeakSet._dummyValue", "immutable ABI sentinel"),
         new("Jroc.Runtime.JsReturnConverter.ResultConversions", "weak-keyed CLR metadata"),
     ];

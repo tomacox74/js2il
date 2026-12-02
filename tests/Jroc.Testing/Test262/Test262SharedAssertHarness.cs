@@ -69,12 +69,16 @@ public static class Test262SharedAssertHarness
 
     private static Action<ServiceContainer>? ConfigureAgent(
         FrontmatterMetadata metadata, Action<ServiceContainer>? configure)
-        => !metadata.CannotSuspend ? configure : services =>
+        => services =>
         {
             configure?.Invoke(services);
-            var realm = services.OwningRealm
-                ?? throw new InvalidOperationException("The Test262 runtime has no owning realm.");
-            realm.Agent.CanSuspend = false;
+            services.RegisterInstance<Jroc.Runtime.IJsDynamicCodeCompiler>(new JrocDynamicCodeCompiler());
+            if (metadata.CannotSuspend)
+            {
+                var realm = services.OwningRealm
+                    ?? throw new InvalidOperationException("The Test262 runtime has no owning realm.");
+                realm.Agent.CanSuspend = false;
+            }
         };
 
     public static bool IsModule(string entryScript)
@@ -88,23 +92,43 @@ public static class Test262SharedAssertHarness
 
     public static IReadOnlyList<string> GetDynamicImportTargets(string entryScript, string? sourcePath)
     {
-        if (sourcePath is null || !Directory.Exists(Path.GetDirectoryName(sourcePath)))
+        if (sourcePath is null || Path.GetDirectoryName(sourcePath) is not { } sourceDirectory || !Directory.Exists(sourceDirectory))
             return [];
         var parser = new Jroc.Services.JavaScriptParser();
         var ast = IsModule(entryScript)
             ? parser.ParseJavaScriptModule(entryScript, sourcePath)
             : parser.ParseJavaScriptScript(entryScript, sourcePath);
         var computedImport = false;
+        var shadowImports = new SortedSet<string>(StringComparer.Ordinal);
+        var isShadowRealmFixture = ParseFrontmatter(entryScript).Features.Contains("ShadowRealm", StringComparer.Ordinal);
         parser.VisitAst(ast, node =>
         {
             if (node is Acornima.Ast.ImportExpression { Source: not Acornima.Ast.StringLiteral })
                 computedImport = true;
+            if (isShadowRealmFixture
+                && node is Acornima.Ast.CallExpression
+                {
+                    Callee: Acornima.Ast.MemberExpression
+                    {
+                        Computed: false,
+                        Property: Acornima.Ast.Identifier { Name: "importValue" }
+                    }
+                } call
+                && call.Arguments.Count > 0
+                && call.Arguments[0] is Acornima.Ast.StringLiteral literal
+                && literal.Value.StartsWith("./", StringComparison.Ordinal))
+            {
+                var target = Path.GetFullPath(Path.Combine(sourceDirectory, literal.Value));
+                if (Path.GetDirectoryName(target) == sourceDirectory && File.Exists(target))
+                    shadowImports.Add(target);
+            }
         });
-        return computedImport
-            ? Directory.GetFiles(Path.GetDirectoryName(sourcePath)!, "*_FIXTURE.*")
-                .Where(path => Path.GetExtension(path) is ".js" or ".mjs" or ".cjs" or ".json")
-                .Order(StringComparer.Ordinal).ToArray()
-            : [];
+        if (computedImport)
+        {
+            shadowImports.UnionWith(Directory.GetFiles(sourceDirectory, "*_FIXTURE.*")
+                .Where(path => Path.GetExtension(path) is ".js" or ".mjs" or ".cjs" or ".json"));
+        }
+        return shadowImports.ToArray();
     }
 
     private static InMemoryTestExecutionResult ExecuteWithFixtureRuntime(
@@ -208,6 +232,7 @@ public static class Test262SharedAssertHarness
             flags.Contains("CanBlockIsFalse", StringComparer.Ordinal),
             flags.Contains("raw", StringComparer.Ordinal),
             ParseArrayValue(body, "includes"),
+            ParseArrayValue(body, "features"),
             ParseScalarValue(body, "phase"),
             ParseScalarValue(body, "type"));
     }
@@ -403,9 +428,10 @@ public static class Test262SharedAssertHarness
         bool CannotSuspend,
         bool Raw,
         IReadOnlyList<string> Includes,
+        IReadOnlyList<string> Features,
         string? NegativePhase,
         string? NegativeType)
     {
-        public static FrontmatterMetadata Empty { get; } = new(false, false, false, false, false, Array.Empty<string>(), null, null);
+        public static FrontmatterMetadata Empty { get; } = new(false, false, false, false, false, [], [], null, null);
     }
 }

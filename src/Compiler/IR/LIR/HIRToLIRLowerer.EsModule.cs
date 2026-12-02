@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Jroc.HIR;
 using Jroc.Services.ScopesAbi;
 using Jroc.SymbolTables;
 
@@ -36,15 +37,14 @@ public sealed partial class HIRToLIRLowerer
     }
 
     /// <summary>
-    /// Emits the module main prologue for a native static ES module. Order matters: local exports are
-    /// registered and the exports object is marked before source modules are required, so a self- or
-    /// cyclic import observes the (possibly uninitialized) live accessors.
+    /// Registers live export cells and initializes the hoisted module functions before
+    /// requiring dependencies, so a cyclic import can call them before the body runs.
     /// </summary>
-    private void EmitNativeEsModulePrologueIfNeeded()
+    private bool TryEmitNativeEsModulePrologue(ref HIRBlock body)
     {
         if (!IsNativeEsModuleMain)
         {
-            return;
+            return true;
         }
 
         var plan = _scope!.EsModuleLink!;
@@ -84,6 +84,28 @@ public sealed partial class HIRToLIRLowerer
             EsModuleIntrinsic,
             nameof(JavaScriptRuntime.Modules.ESM.EsModuleLinker.MarkEsModule),
             new[] { exportsTemp }));
+
+        // The HIR body starts with synthetic declarations for its hoisted functions.
+        var index = 0;
+        while (index < body.Statements.Length
+            && body.Statements[index] is HIRVariableDeclaration
+            {
+                Initializer: HIRFunctionExpression
+                {
+                    CallableId.Kind: Services.TwoPhaseCompilation.CallableKind.FunctionDeclaration
+                }
+            } declaration)
+        {
+            if (!TryLowerStatement(declaration))
+            {
+                return false;
+            }
+            index++;
+        }
+        if (index > 0)
+        {
+            body = new HIRBlock(body.Statements[index..], body.ScopeName) { ResourceKind = body.ResourceKind };
+        }
 
         // 3. Require each source module (source order) and store into its hidden module-scope binding.
         if (plan.Requires.Count > 0)
@@ -212,6 +234,7 @@ public sealed partial class HIRToLIRLowerer
                     EnsureObject(starSourceTemp)
                 }));
         }
+        return true;
     }
 
     /// <summary>

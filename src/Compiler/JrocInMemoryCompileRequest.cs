@@ -16,6 +16,9 @@ public sealed record JrocInMemoryCompileRequest(string EntryFilePath)
     public bool ParseAsModule { get; init; }
     public bool ParseAsScript { get; init; }
 
+    internal bool CaptureScriptCompletion { get; init; }
+    internal bool UsesEvalScriptSemantics { get; init; }
+
     public bool EmitPdb { get; init; }
 
     public bool Verbose { get; init; }

@@ -22,12 +22,14 @@ public class JavaScriptParser : IParser
         _moduleParser = new Parser(new ParserOptions
         {
             EcmaVersion = EcmaVersion.Latest,
-            ExperimentalESFeatures = SupportedExperimentalFeatures
+            ExperimentalESFeatures = SupportedExperimentalFeatures,
+            OnNode = CaptureObjectMethodSource
         });
         _standardScriptParser = new Parser(new ParserOptions
         {
             EcmaVersion = EcmaVersion.Latest,
-            ExperimentalESFeatures = SupportedExperimentalFeatures
+            ExperimentalESFeatures = SupportedExperimentalFeatures,
+            OnNode = CaptureObjectMethodSource
         });
     }
 
@@ -39,8 +41,24 @@ public class JavaScriptParser : IParser
             ExperimentalESFeatures = SupportedExperimentalFeatures,
             AllowReturnOutsideFunction = true,
             AllowImportExportEverywhere = true,
-            AllowAwaitOutsideFunction = allowAwaitOutsideFunction
+            AllowAwaitOutsideFunction = allowAwaitOutsideFunction,
+            OnNode = CaptureObjectMethodSource
         };
+    }
+
+    private sealed record ObjectMethodSource(string Text);
+
+    internal static string? GetObjectMethodSource(FunctionExpression function)
+        => (function.UserData as ObjectMethodSource)?.Text;
+
+    private static void CaptureObjectMethodSource(Node node, in OnNodeContext context)
+    {
+        if (node is ObjectProperty { Value: FunctionExpression function } property
+            && (property.Method || property.Kind is PropertyKind.Get or PropertyKind.Set))
+        {
+            // The property span includes the method's key and modifiers, unlike the function span.
+            function.UserData = new ObjectMethodSource(context.Input[property.Start..property.End]);
+        }
     }
 
     public Acornima.Ast.Program ParseJavaScript(string source, string sourceFile)

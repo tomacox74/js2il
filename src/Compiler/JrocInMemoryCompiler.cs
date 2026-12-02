@@ -127,6 +127,8 @@ public static class JrocInMemoryCompiler
             DiagnosticFilePath = request.DiagnosticFilePath,
             AnalyzeUnused = request.AnalyzeUnused,
             CollectCompilationCoverage = request.CollectCompilationCoverage,
+            CaptureScriptCompletion = request.CaptureScriptCompletion,
+            UsesEvalScriptSemantics = request.UsesEvalScriptSemantics,
             GenerateModuleExportContracts = request.GenerateModuleExportContracts,
             AssumeUnmodifiedHostGlobals = request.AssumeUnmodifiedHostGlobals,
             HostRuntimeIntrinsics = request.HostRuntimeIntrinsics
@@ -174,6 +176,8 @@ public static class JrocInMemoryCompiler
             CollectCompilationCoverage = request.CollectCompilationCoverage,
             GenerateModuleExportContracts = request.GenerateModuleExportContracts,
             AssumeUnmodifiedHostGlobals = request.AssumeUnmodifiedHostGlobals,
+            CaptureScriptCompletion = request.CaptureScriptCompletion,
+            UsesEvalScriptSemantics = request.UsesEvalScriptSemantics,
             HostRuntimeIntrinsics = request.HostRuntimeIntrinsics
         };
 

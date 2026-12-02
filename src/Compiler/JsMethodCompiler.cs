@@ -141,6 +141,7 @@ internal sealed class JsMethodCompiler
     private readonly JavaScriptRuntime.IRuntimeIntrinsicCatalog _runtimeIntrinsicCatalog;
     private readonly ILogger<JsMethodCompiler> _diagnosticLogger;
     private readonly bool _diagnosticsEnabled;
+    private readonly bool _captureScriptCompletion;
     private readonly CompilationCoverageCollector? _coverage;
 
     public JsMethodCompiler(
@@ -169,6 +170,7 @@ internal sealed class JsMethodCompiler
         _moduleTypeRegistry = moduleTypeRegistry;
         _runtimeIntrinsicCatalog = runtimeIntrinsicCatalog;
         _diagnosticsEnabled = options.DiagnosticsEnabled;
+        _captureScriptCompletion = options.CaptureScriptCompletion;
         _coverage = options.CollectCompilationCoverage
             ? serviceProvider.GetRequiredService<CompilationCoverageCollector>()
             : null;
@@ -1113,7 +1115,7 @@ internal sealed class JsMethodCompiler
             _ => false
         };
 
-        if (!HIRBuilder.TryParseMethod(node, scope, callableKind, hasScopesParameter, out var hirMethod))
+        if (!HIRBuilder.TryParseMethod(node, scope, callableKind, hasScopesParameter, out var hirMethod, _captureScriptCompletion))
         {
             _coverage?.RecordUnsupported(Jroc.DebugSymbols.SourceSpan.FromNode(node, scope.ModuleId ?? string.Empty),
                 $"HIR cannot lower {node.Type}.");

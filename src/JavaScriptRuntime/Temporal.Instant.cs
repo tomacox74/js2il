@@ -153,44 +153,15 @@ public static partial class Temporal
         {
             throw new RangeError("Temporal.Instant.toString does not support hour precision");
         }
-        var offsetMinutes = zone is null ? 0 : GetInstantTimeZoneOffsetMinutes(zone);
+        var timeZone = zone is null ? Zone.Utc : ToTemporalTimeZone(zone);
         var precision = ToSecondsStringPrecisionRecord(unit, digits);
         var rounded = RoundInstantNanoseconds(instant.EpochNanoseconds, precision.NanosecondIncrement, mode);
         _ = new TemporalInstant(rounded);
-        var (days, time) = SplitEpochAtOffset(rounded, offsetMinutes);
+        var offset = timeZone.OffsetAt(rounded);
+        var (days, time) = SplitEpochAtOffset(rounded, offset);
         var date = ISODateFromEpochDays(days);
         var result = FormatISODate(date.Year, date.Month, date.Day) + "T" + FormatTimeOfDay(time, precision);
-        return result + (zone is null ? "Z" : FormatOffsetTimeZoneIdentifier(offsetMinutes));
-    }
-
-    private static int GetInstantTimeZoneOffsetMinutes(object value)
-    {
-        if (value is not string identifier)
-        {
-            throw new TypeError("Temporal time zone must be a string");
-        }
-        if (identifier.Equals("UTC", StringComparison.OrdinalIgnoreCase))
-        {
-            return 0;
-        }
-        if (identifier.Length != 0 && identifier[0] is '+' or '-'
-            && identifier.Length <= 6)
-        {
-            return ParseInstantTimeZoneOffsetMinutes(identifier);
-        }
-        // ISO strings can select a zone via an annotation, Z, or a numeric offset.
-        var parsed = ParseISODateTime(identifier, allowDateOnly: true);
-        if (parsed.Clock.Length != 0)
-        {
-            _ = ParseISOClockNanoseconds(parsed);
-        }
-        var zone = parsed.Annotations.TimeZone ?? parsed.Offset;
-        if (zone.Equals("UTC", StringComparison.OrdinalIgnoreCase)
-            || parsed.Annotations.TimeZone is null && zone is "Z" or "z")
-        {
-            return 0;
-        }
-        return ParseInstantTimeZoneOffsetMinutes(zone);
+        return result + (zone is null ? "Z" : FormatOffsetNanoseconds(offset, minutePrecision: true));
     }
 
     private static int ParseInstantTimeZoneOffsetMinutes(string identifier)
