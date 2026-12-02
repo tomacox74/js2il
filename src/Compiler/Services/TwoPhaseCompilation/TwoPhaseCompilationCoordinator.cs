@@ -1661,7 +1661,9 @@ public sealed class TwoPhaseCompilationCoordinator
         if (callable.Kind is CallableKind.ClassMethod
             or CallableKind.ClassStaticMethod
             or CallableKind.ClassGetter
-            or CallableKind.ClassStaticGetter)
+            or CallableKind.ClassStaticGetter
+            or CallableKind.ClassSetter
+            or CallableKind.ClassStaticSetter)
         {
             return scope.StableReturnClrType;
         }
