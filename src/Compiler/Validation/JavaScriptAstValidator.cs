@@ -260,11 +260,6 @@ public class JavaScriptAstValidator : IAstValidator
                     // Labeled statements are supported (used for labeled break/continue)
                     break;
 
-                case NodeType.DebuggerStatement:
-                    AddUnsupportedError(result, "The 'debugger' statement is not supported", node);
-                    result.IsValid = false;
-                    break;
-
                 case NodeType.MetaProperty:
                     // new.target and import.meta
                     // Detailed validation based on the specific meta property
@@ -1198,8 +1193,7 @@ public class JavaScriptAstValidator : IAstValidator
         bool isGeneratorFunction,
         ValidationResult result)
     {
-        // Spec-level early error: for-in/of variable declarations must not have initializers
-        // and must declare exactly one binding.
+        // Annex B permits an initializer only for a simple var binding in sloppy for-in.
         if (left is VariableDeclaration vd)
         {
             if (vd.Declarations.Count != 1)
@@ -1211,7 +1205,7 @@ public class JavaScriptAstValidator : IAstValidator
             }
 
             var decl = vd.Declarations[0];
-            if (decl.Init != null)
+            if (decl.Init != null && (isForOf || isStrict || vd.Kind != VariableDeclarationKind.Var || decl.Id is not Identifier))
             {
                 AddError(result,
                     $"Invalid {(isForOf ? "for...of" : "for...in")} head: variable declarator cannot have an initializer",

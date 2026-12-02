@@ -18,4 +18,7 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "S10.2.2_A1_T9.js")]
     public Task Port_S10_2_2_A1_T9() => ExecutionTestFromFile("S10.2.2_A1_T9");
+
+    [Fact(DisplayName = "assign-to-global-undefined.js")]
+    public Task Port_assign_to_global_undefined() => ExecutionTestFromFile("assign-to-global-undefined", allowUnhandledException: true);
 }

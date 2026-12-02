@@ -92,6 +92,7 @@ internal enum RuntimeIntrinsicSlot
     TemporalZonedDateTimeConstructor,
     TemporalZonedDateTimePrototype,
     RegExpPrototype,
+    RegExpLegacyMatchState,
     RegExpStringIteratorPrototype,
     IteratorPrototype,
     IteratorAdapterPrototype,

@@ -6,11 +6,13 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
-- test262: verify 515 more pinned core and Annex B cases and record 85
+- test262: verify 698 more pinned core and Annex B cases and record 85
   unsupported `eval` cases. Add legacy string and percent-escape helpers and
   Annex B HTMLDDA semantics; fix realm-owned restricted accessors, live Map
   traversal, Promise.try rejection values, and the Reflect prototype.
-  Add legacy RegExp.prototype.compile with realm and subclass checks.
+  Add legacy RegExp.compile, match accessors, and non-Unicode escape handling.
+  Support sloppy Annex B function bindings and for-in initializers, preserve
+  reference evaluation order, and reject missing exports of empty ES modules.
 - test262: add 500 pinned cases: 72 passing Object, Proxy, and Symbol cases
   and 428 explicit `eval` skips, including 417 Annex B cases. Fix Object
   subclass construction and Symbol constructor behavior, and use same-agent

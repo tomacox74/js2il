@@ -10,10 +10,10 @@ Coverage for the current development branch. Counts and percentages are per stan
 
 | Area | Verified passing | Known unsupported | No published result | Applicable tests | Verified |
 |---|---:|---:|---:|---:|---:|
-| Annex B | 444 | 471 | 171 | 1,086 | **40.88%** |
-| Built-in objects and APIs | 23,362 | 64 | 86 | 23,512 | **99.36%** |
-| Language syntax and semantics | 22,631 | 998 | 14 | 23,643 | **95.72%** |
-| **Total** | 46,437 | 1,533 | 271 | 48,241 | **96.26%** |
+| Annex B | 615 | 471 | 0 | 1,086 | **56.63%** |
+| Built-in objects and APIs | 23,366 | 64 | 82 | 23,512 | **99.38%** |
+| Language syntax and semantics | 22,639 | 998 | 6 | 23,643 | **95.75%** |
+| **Total** | 46,620 | 1,533 | 88 | 48,241 | **96.64%** |
 
 ## Language Areas
 
@@ -32,19 +32,19 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `function-code` | 204 | 13 | 0 | 217 | **94.01%** |
 | `future-reserved-words` | 55 | 0 | 0 | 55 | **100.00%** |
 | `global-code` | 41 | 1 | 0 | 42 | **97.62%** |
-| `identifier-resolution` | 13 | 0 | 1 | 14 | **92.86%** |
+| `identifier-resolution` | 14 | 0 | 0 | 14 | **100.00%** |
 | `identifiers` | 268 | 0 | 0 | 268 | **100.00%** |
 | `import` | 127 | 0 | 0 | 127 | **100.00%** |
 | `keywords` | 25 | 0 | 0 | 25 | **100.00%** |
 | `line-terminators` | 32 | 9 | 0 | 41 | **78.05%** |
 | `literals` | 507 | 27 | 0 | 534 | **94.94%** |
-| `module-code` | 585 | 0 | 9 | 594 | **98.48%** |
+| `module-code` | 591 | 0 | 3 | 594 | **99.49%** |
 | `punctuators` | 11 | 0 | 0 | 11 | **100.00%** |
 | `reserved-words` | 27 | 0 | 0 | 27 | **100.00%** |
 | `rest-parameters` | 11 | 0 | 0 | 11 | **100.00%** |
 | `source-text` | 1 | 0 | 0 | 1 | **100.00%** |
 | `statementList` | 40 | 40 | 0 | 80 | **50.00%** |
-| `statements` | 9,062 | 274 | 1 | 9,337 | **97.05%** |
+| `statements` | 9,063 | 274 | 0 | 9,337 | **97.07%** |
 | `types` | 106 | 7 | 0 | 113 | **93.81%** |
 | `white-space` | 51 | 16 | 0 | 67 | **76.12%** |
 
@@ -134,7 +134,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `class` | 4,261 | 106 | 0 | 4,367 | **97.57%** |
 | `const` | 135 | 1 | 0 | 136 | **99.26%** |
 | `continue` | 23 | 1 | 0 | 24 | **95.83%** |
-| `debugger` | 1 | 0 | 1 | 2 | **50.00%** |
+| `debugger` | 2 | 0 | 0 | 2 | **100.00%** |
 | `do-while` | 30 | 6 | 0 | 36 | **83.33%** |
 | `empty` | 1 | 1 | 0 | 2 | **50.00%** |
 | `expression` | 1 | 2 | 0 | 3 | **33.33%** |
@@ -171,7 +171,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `AsyncGeneratorFunction` | 21 | 2 | 0 | 23 | **91.30%** |
 | `AsyncGeneratorPrototype` | 48 | 0 | 0 | 48 | **100.00%** |
 | `AsyncIteratorPrototype` | 13 | 0 | 0 | 13 | **100.00%** |
-| `Atomics` | 380 | 0 | 2 | 382 | **99.48%** |
+| `Atomics` | 382 | 0 | 0 | 382 | **100.00%** |
 | `BigInt` | 77 | 0 | 0 | 77 | **100.00%** |
 | `Boolean` | 50 | 1 | 0 | 51 | **98.04%** |
 | `DataView` | 561 | 0 | 0 | 561 | **100.00%** |
@@ -192,7 +192,7 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `isFinite` | 15 | 0 | 0 | 15 | **100.00%** |
 | `isNaN` | 15 | 0 | 0 | 15 | **100.00%** |
 | `Iterator` | 510 | 0 | 0 | 510 | **100.00%** |
-| `JSON` | 163 | 0 | 2 | 165 | **98.79%** |
+| `JSON` | 165 | 0 | 0 | 165 | **100.00%** |
 | `Map` | 204 | 0 | 0 | 204 | **100.00%** |
 | `MapIteratorPrototype` | 11 | 0 | 0 | 11 | **100.00%** |
 | `Math` | 327 | 0 | 0 | 327 | **100.00%** |
@@ -234,17 +234,17 @@ Coverage for the current development branch. Counts and percentages are per stan
 | `built-ins/escape` | 16 | 0 | 0 | 16 | **100.00%** |
 | `built-ins/Function` | 6 | 0 | 0 | 6 | **100.00%** |
 | `built-ins/Object` | 1 | 0 | 0 | 1 | **100.00%** |
-| `built-ins/RegExp` | 29 | 2 | 31 | 62 | **46.77%** |
+| `built-ins/RegExp` | 60 | 2 | 0 | 62 | **96.77%** |
 | `built-ins/String` | 111 | 0 | 0 | 111 | **100.00%** |
 | `built-ins/TypedArrayConstructors` | 1 | 0 | 0 | 1 | **100.00%** |
 | `built-ins/unescape` | 19 | 0 | 0 | 19 | **100.00%** |
-| `language/comments` | 5 | 0 | 3 | 8 | **62.50%** |
+| `language/comments` | 8 | 0 | 0 | 8 | **100.00%** |
 | `language/eval-code` | 0 | 469 | 0 | 469 | **0.00%** |
-| `language/expressions` | 19 | 0 | 7 | 26 | **73.08%** |
-| `language/function-code` | 96 | 0 | 63 | 159 | **60.38%** |
-| `language/global-code` | 90 | 0 | 63 | 153 | **58.82%** |
-| `language/literals` | 5 | 0 | 3 | 8 | **62.50%** |
-| `language/statements` | 21 | 0 | 1 | 22 | **95.45%** |
+| `language/expressions` | 26 | 0 | 0 | 26 | **100.00%** |
+| `language/function-code` | 159 | 0 | 0 | 159 | **100.00%** |
+| `language/global-code` | 153 | 0 | 0 | 153 | **100.00%** |
+| `language/literals` | 8 | 0 | 0 | 8 | **100.00%** |
+| `language/statements` | 22 | 0 | 0 | 22 | **100.00%** |
 
 ## Reading the Tables
 

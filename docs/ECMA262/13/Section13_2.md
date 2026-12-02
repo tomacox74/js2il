@@ -4,7 +4,7 @@
 
 [Back to Section13](Section13.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-10-17T03:27:32Z
+> Last generated (UTC): 2026-12-02T00:25:49Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -47,6 +47,12 @@
 ## Support
 
 Feature-level support tracking with repo test references and optional test262 evidence.
+
+### 13.2 ([tc39.es](https://tc39.es/ecma262/#sec-primary-expression))
+
+| Feature name | Status | Test scripts | test262 evidence | Notes |
+|---|---|---|---|---|
+| Annex B block-level function declarations | Supported with Limitations | `tests/Jroc.Test262.Tests/annexB/language/function-code/RemainingConformanceExecutionTests.cs`<br>`tests/Jroc.Test262.Tests/annexB/language/global-code/RemainingConformanceExecutionTests.cs` |  | Sloppy scripts and functions initialize lexical function bindings on block entry and copy to eligible outer var bindings when execution reaches the declaration, including switch cases and bare if branches. Strict scripts and modules keep their lexical behavior. Eval and runtime-dependent global eligibility remain limited. |
 
 ### 13.2.1 ([tc39.es](https://tc39.es/ecma262/#sec-this-keyword))
 

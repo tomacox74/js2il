@@ -23,6 +23,7 @@ namespace JavaScriptRuntime
             Function.DefineMetadataProperty(constructorValue, "length", 2d);
             GlobalThis.DefineSpeciesAccessorProperty(constructorValue);
             GlobalThis.DefineBuiltinFunctionProperty(constructorValue, "escape", _regExpEscapeValue, 1d);
+            ConfigureLegacyStaticProperties(constructorValue);
         }
 
         [Flags]
@@ -384,12 +385,12 @@ namespace JavaScriptRuntime
         {
             var s = DotNet2JSConversions.ToString(input) ?? string.Empty;
 
-            if (!TryGetMatchBounds(s, out var matchIndex, out var matchLength))
+            if (!TryGetMatchBounds(s, out var matchIndex, out var matchLength, out var captures))
             {
                 return false;
             }
 
-            UpdateLastIndexAfterSuccess(s, matchIndex, matchLength);
+            CompleteMatch(s, matchIndex, matchLength, captures);
             return true;
         }
 
@@ -402,7 +403,7 @@ namespace JavaScriptRuntime
                 return JsNull.Null;
             }
 
-            UpdateLastIndexAfterSuccess(s, match);
+            CompleteMatch(s, match.Index, match.Length, match);
 
             var result = new JavaScriptRuntime.Array(_captureCount + 1);
             for (int i = 0; i <= _captureCount; i++)
@@ -1252,20 +1253,6 @@ namespace JavaScriptRuntime
             prepared = RewritePatternCharacters(prepared, unicode, unicodeSets, ignoreCase, dotAll, multiline);
             if (unicode) prepared = RewriteUnicodeCodePointEscapes(prepared);
 
-            if (!unicode)
-            {
-                // Annex B.1.2: outside Unicode mode, a backslash before a character with no
-                // special regex meaning (e.g. "\X", or "\x"/"\u" not followed by the right
-                // number of hex digits) is just an identity escape for that literal character.
-                // .NET has no such fallback and throws, so rewrite these before compiling.
-
-                // Annex B.1.2: "\k<name>" is only a backreference when "name" is an
-                // actually-defined named group; otherwise it is a legacy literal match for
-                // the characters "k<name>". .NET has no such fallback and throws, so rewrite
-                // unresolved references before compiling.
-                prepared = RewriteUnresolvedNamedBackreferences(prepared);
-            }
-
             return prepared;
         }
 
@@ -1279,17 +1266,84 @@ namespace JavaScriptRuntime
             }
 
             var builder = new StringBuilder(pattern.Length);
+            int? captureCount = null;
+            var hasNamedCapture = false;
+            var inClass = false;
 
             for (int i = 0; i < pattern.Length; i++)
             {
                 var ch = pattern[i];
                 if (ch != '\\' || i + 1 >= pattern.Length)
                 {
+                    if (ch == '[' && !inClass) inClass = true;
+                    else if (ch == ']' && inClass) inClass = false;
                     builder.Append(ch);
                     continue;
                 }
 
                 var next = pattern[i + 1];
+
+                if (char.IsAsciiDigit(next))
+                {
+                    var end = i + 2;
+                    while (end < pattern.Length && char.IsAsciiDigit(pattern[end])) end++;
+                    if (!inClass && next != '0')
+                    {
+                        captureCount ??= CountLegacyCaptures(pattern, out hasNamedCapture);
+                        if (int.TryParse(pattern.AsSpan(i + 1, end - i - 1), out var reference)
+                            && reference <= captureCount)
+                        {
+                            builder.Append(pattern, i, end - i);
+                            i = end - 1;
+                            continue;
+                        }
+                    }
+
+                    if (next is '8' or '9')
+                    {
+                        builder.Append(next);
+                        i++;
+                        continue;
+                    }
+                    var limit = global::System.Math.Min(end, i + (next <= '3' ? 4 : 3));
+                    var octal = next - '0';
+                    i += 2;
+                    while (i < limit && pattern[i] is >= '0' and <= '7')
+                    {
+                        octal = octal * 8 + pattern[i++] - '0';
+                    }
+                    AppendUnicodeEscape(builder, octal);
+                    i--;
+                    continue;
+                }
+
+                if (next == 'c')
+                {
+                    var control = i + 2 < pattern.Length ? pattern[i + 2] : '\0';
+                    if (char.IsAsciiLetter(control) || (inClass && (char.IsAsciiDigit(control) || control == '_')))
+                    {
+                        AppendUnicodeEscape(builder, control % 32);
+                        i += 2;
+                    }
+                    else
+                    {
+                        AppendUnicodeEscape(builder, '\\');
+                        builder.Append('c');
+                        i++;
+                    }
+                    continue;
+                }
+
+                if (next == 'k')
+                {
+                    captureCount ??= CountLegacyCaptures(pattern, out hasNamedCapture);
+                    if (!hasNamedCapture)
+                    {
+                        builder.Append('k');
+                        i++;
+                        continue;
+                    }
+                }
 
                 if (next == 'x' && !HasHexDigitsAt(pattern, i + 2, 2))
                 {
@@ -1339,74 +1393,36 @@ namespace JavaScriptRuntime
             return true;
         }
 
-        private static string RewriteUnresolvedNamedBackreferences(string pattern)
+        private static int CountLegacyCaptures(string pattern, out bool hasNamedCapture)
         {
-            if (pattern.IndexOf(@"\k<", StringComparison.Ordinal) < 0)
-            {
-                return pattern;
-            }
-
-            var definedNames = CollectNamedGroupDefinitions(pattern);
-            var builder = new StringBuilder(pattern.Length);
-
+            hasNamedCapture = false;
+            var count = 0;
+            var inClass = false;
             for (int i = 0; i < pattern.Length; i++)
             {
                 var ch = pattern[i];
-
-                if (ch == '\\' && i + 2 < pattern.Length && pattern[i + 1] == 'k' && pattern[i + 2] == '<')
-                {
-                    var closeIndex = pattern.IndexOf('>', i + 3);
-                    if (closeIndex > i + 2)
-                    {
-                        var name = DecodeCaptureName(pattern.Substring(i + 3, closeIndex - (i + 3)));
-                        if (!definedNames.Contains(name))
-                        {
-                            builder.Append("k<").Append(Regex.Escape(name)).Append('>');
-                            i = closeIndex;
-                            continue;
-                        }
-                    }
-                }
-
-                if (ch == '\\' && i + 1 < pattern.Length)
-                {
-                    builder.Append(ch).Append(pattern[i + 1]);
-                    i++;
-                    continue;
-                }
-
-                builder.Append(ch);
-            }
-
-            return builder.ToString();
-        }
-
-        private static HashSet<string> CollectNamedGroupDefinitions(string pattern)
-        {
-            var names = new HashSet<string>(StringComparer.Ordinal);
-
-            for (int i = 0; i < pattern.Length; i++)
-            {
-                var ch = pattern[i];
-
-                if (ch == '\\' && i + 1 < pattern.Length)
+                if (ch == '\\')
                 {
                     i++;
                     continue;
                 }
-
-                if (ch == '(' && i + 3 < pattern.Length && pattern[i + 1] == '?' && pattern[i + 2] == '<'
-                    && pattern[i + 3] != '=' && pattern[i + 3] != '!')
+                if (ch == '[' && !inClass) inClass = true;
+                else if (ch == ']' && inClass) inClass = false;
+                if (ch != '(' || inClass)
                 {
-                    var closeIndex = pattern.IndexOf('>', i + 3);
-                    if (closeIndex > i + 2)
-                    {
-                        names.Add(DecodeCaptureName(pattern.Substring(i + 3, closeIndex - (i + 3))));
-                    }
+                    continue;
+                }
+                if (i + 1 == pattern.Length || pattern[i + 1] != '?')
+                {
+                    count++;
+                }
+                else if (i + 3 < pattern.Length && pattern[i + 2] == '<' && pattern[i + 3] is not ('=' or '!'))
+                {
+                    count++;
+                    hasNamedCapture = true;
                 }
             }
-
-            return names;
+            return count;
         }
 
         private static string RewriteCaptureGroups(string pattern, out (string Name, int Number)[] namedGroups, out int captureCount)
@@ -2044,10 +2060,11 @@ namespace JavaScriptRuntime
             return true;
         }
 
-        internal bool TryGetMatchBounds(string input, out int matchIndex, out int matchLength)
+        internal bool TryGetMatchBounds(string input, out int matchIndex, out int matchLength, out Match? captures)
         {
             matchIndex = 0;
             matchLength = 0;
+            captures = null;
 
             if (_simpleLiteralPattern is string literalPattern)
             {
@@ -2078,7 +2095,7 @@ namespace JavaScriptRuntime
                 return true;
             }
 
-            if (!CanUseEnumerateMatchesFastPath)
+            if (HasCaptures || !CanUseEnumerateMatchesFastPath)
             {
                 if (!TryMatch(input, out var match))
                 {
@@ -2087,6 +2104,7 @@ namespace JavaScriptRuntime
 
                 matchIndex = match.Index;
                 matchLength = match.Length;
+                captures = match;
                 return true;
             }
 
@@ -2158,19 +2176,13 @@ namespace JavaScriptRuntime
             return true;
         }
 
-        internal void UpdateLastIndexAfterSuccess(string input, Match match)
+        internal void CompleteMatch(string input, int matchIndex, int matchLength, Match? captures)
         {
-            UpdateLastIndexAfterSuccess(input, match.Index, match.Length);
-        }
-
-        internal void UpdateLastIndexAfterSuccess(string input, int matchIndex, int matchLength)
-        {
-            if (!UsesLastIndexSemantics)
+            if (UsesLastIndexSemantics)
             {
-                return;
+                SetLastIndexValue((double)(matchIndex + matchLength));
             }
-
-            SetLastIndexValue((double)(matchIndex + matchLength));
+            RecordLegacyMatch(input, matchIndex, matchLength, captures);
         }
 
         internal double GetLastIndexLength()

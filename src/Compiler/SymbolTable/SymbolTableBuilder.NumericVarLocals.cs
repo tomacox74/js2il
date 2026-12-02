@@ -70,6 +70,7 @@ public partial class SymbolTableBuilder
             foreach (var binding in scope.Bindings.Values)
             {
                 if (!IsUnboxedLocalCandidateKind(binding.Kind)
+                    || binding.HasAnnexBFunctionWrite
                     || binding.IsCaptured
                     || scope.Parameters.Contains(binding.Name)
                     || (scope.Kind == ScopeKind.Global

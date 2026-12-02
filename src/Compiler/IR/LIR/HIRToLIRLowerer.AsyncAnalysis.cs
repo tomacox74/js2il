@@ -66,6 +66,8 @@ public sealed partial class HIRToLIRLowerer
                 break;
             case HIRSwitchStatement switchStatement:
                 count += CountAwaitExpressionsInExpression(switchStatement.Discriminant);
+                foreach (var item in switchStatement.LexicalPrologue)
+                    count += CountAwaitExpressionsInStatement(item);
                 foreach (var @case in switchStatement.Cases)
                 {
                     if (@case.Test is not null)
@@ -97,10 +99,14 @@ public sealed partial class HIRToLIRLowerer
                     count += 2;
                 }
                 count += CountAwaitExpressionsInExpression(forOfStmt.Iterable);
+                if (forOfStmt.Target is HIRInvalidCallTargetPattern forOfCallTarget)
+                    count += CountAwaitExpressionsInExpression(forOfCallTarget.Target);
                 count += CountAwaitExpressionsInStatement(forOfStmt.Body);
                 break;
             case HIRForInStatement forInStmt:
                 count += CountAwaitExpressionsInExpression(forInStmt.Enumerable);
+                if (forInStmt.Target is HIRInvalidCallTargetPattern forInCallTarget)
+                    count += CountAwaitExpressionsInExpression(forInCallTarget.Target);
                 count += CountAwaitExpressionsInStatement(forInStmt.Body);
                 break;
             case HIRTryStatement tryStmt:
@@ -254,6 +260,9 @@ public sealed partial class HIRToLIRLowerer
                 break;
             case HIRAssignmentExpression assignExpr:
                 count += CountAwaitExpressionsInExpression(assignExpr.Value);
+                break;
+            case HIRInvalidCallTargetExpression invalidTarget:
+                count += CountAwaitExpressionsInExpression(invalidTarget.Call);
                 break;
             case HIRNewExpression newExpr:
                 count += CountAwaitExpressionsInExpression(newExpr.Callee);

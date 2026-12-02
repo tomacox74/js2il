@@ -33,7 +33,7 @@ public static class Test262SharedAssertHarness
                         name, testName, preparedEntryScript, entrySourcePath, getJavaScriptAndSourcePath),
                     enableIRMetrics: enableIRMetrics,
                     allowUnhandledException: allowUnhandledException,
-                    addMocks: addMocks,
+                    addMocks: ConfigureAgent(metadata, addMocks),
                     hostRuntimeIntrinsics: hostRuntimeIntrinsics,
                     timeoutMs: timeoutMs,
                     onCompilationCoverage: onCompilationCoverage,
@@ -59,12 +59,23 @@ public static class Test262SharedAssertHarness
                 InMemoryTestCompiler.ExecuteLoadedEntry(
                     loadedAssembly, artifact, moduleId, entrySourcePath, testName,
                     allowUnhandledException: allowUnhandledException,
+                    addMocks: ConfigureAgent(metadata, null),
                     hostRuntimeIntrinsics: hostRuntimeIntrinsics,
                     timeoutMs: timeoutMs));
     }
 
     public static IReadOnlyList<string> GetHarnessIncludes(string entryScript)
         => ParseFrontmatter(entryScript).Includes;
+
+    private static Action<ServiceContainer>? ConfigureAgent(
+        FrontmatterMetadata metadata, Action<ServiceContainer>? configure)
+        => !metadata.CannotSuspend ? configure : services =>
+        {
+            configure?.Invoke(services);
+            var realm = services.OwningRealm
+                ?? throw new InvalidOperationException("The Test262 runtime has no owning realm.");
+            realm.Agent.CanSuspend = false;
+        };
 
     public static bool IsModule(string entryScript)
         => ParseFrontmatter(entryScript).Module;
@@ -105,7 +116,9 @@ public static class Test262SharedAssertHarness
         var completion = new Test262AsyncCompletion(metadata.Async);
         using var agents = new Test262AgentHelpers();
         using var scripts = new Test262ScriptHelpers();
-        var hostRuntimeIntrinsics = Test262HostRuntimeIntrinsics.Create(metadata.Includes, completion, agents, scripts);
+        var hostRuntimeIntrinsics = metadata.Raw
+            ? JavaScriptRuntime.HostRuntimeIntrinsicDescriptors.Empty
+            : Test262HostRuntimeIntrinsics.Create(metadata.Includes, completion, agents, scripts);
         var expectsRuntimeException = allowUnhandledException
             && string.Equals(metadata.NegativePhase, "runtime", StringComparison.OrdinalIgnoreCase);
         var result = execute(hostRuntimeIntrinsics);
@@ -192,6 +205,8 @@ public static class Test262SharedAssertHarness
             flags.Contains("onlyStrict", StringComparer.Ordinal),
             flags.Contains("async", StringComparer.Ordinal),
             flags.Contains("module", StringComparer.Ordinal),
+            flags.Contains("CanBlockIsFalse", StringComparer.Ordinal),
+            flags.Contains("raw", StringComparer.Ordinal),
             ParseArrayValue(body, "includes"),
             ParseScalarValue(body, "phase"),
             ParseScalarValue(body, "type"));
@@ -385,10 +400,12 @@ public static class Test262SharedAssertHarness
         bool OnlyStrict,
         bool Async,
         bool Module,
+        bool CannotSuspend,
+        bool Raw,
         IReadOnlyList<string> Includes,
         string? NegativePhase,
         string? NegativeType)
     {
-        public static FrontmatterMetadata Empty { get; } = new(false, false, false, Array.Empty<string>(), null, null);
+        public static FrontmatterMetadata Empty { get; } = new(false, false, false, false, false, Array.Empty<string>(), null, null);
     }
 }

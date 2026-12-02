@@ -179,6 +179,10 @@ public sealed partial class HIRToLIRLowerer
                 return preparedTarget != null
                     && TryStorePreparedDestructuringTarget(preparedTarget, sourceValue);
 
+            case HIRInvalidCallTargetPattern invalidTarget:
+                return writeMode == DestructuringWriteMode.Assignment
+                    && TryLowerExpression(invalidTarget.Target, out _);
+
             case HIRPropertyTargetPattern propertyTarget:
                 if (writeMode != DestructuringWriteMode.Assignment)
                 {

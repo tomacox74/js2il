@@ -37,6 +37,8 @@ public class Scope
     public Scope? Parent { get; }
     public List<Scope> Children { get; } = new();
     public Dictionary<string, BindingInfo> Bindings { get; } = new();
+    internal Dictionary<FunctionDeclaration, BindingInfo>? AnnexBFunctionTargets { get; set; }
+    internal BindingInfo? SimpleCatchParameter { get; set; }
 
     public bool RequiresDynamicInstanceProperties { get; set; }
     public Dictionary<Node, SourceSpan> DebugSequencePointOverrides { get; } = new(ReferenceEqualityComparer.Instance);

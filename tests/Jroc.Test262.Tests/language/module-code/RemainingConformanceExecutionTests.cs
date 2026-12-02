@@ -39,4 +39,22 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "instn-resolve-order-src.js")]
     public Task Port_instn_resolve_order_src() => CompilationFailureTest("instn-resolve-order-src");
+
+    [Fact(DisplayName = "instn-iee-err-not-found-as.js")]
+    public Task Port_instn_iee_err_not_found_as() => CompilationFailureTest("instn-iee-err-not-found-as");
+
+    [Fact(DisplayName = "instn-iee-err-not-found.js")]
+    public Task Port_instn_iee_err_not_found() => CompilationFailureTest("instn-iee-err-not-found");
+
+    [Fact(DisplayName = "instn-named-err-not-found-as.js")]
+    public Task Port_instn_named_err_not_found_as() => CompilationFailureTest("instn-named-err-not-found-as");
+
+    [Fact(DisplayName = "instn-named-err-not-found-dflt.js")]
+    public Task Port_instn_named_err_not_found_dflt() => CompilationFailureTest("instn-named-err-not-found-dflt");
+
+    [Fact(DisplayName = "instn-named-err-not-found.js")]
+    public Task Port_instn_named_err_not_found() => CompilationFailureTest("instn-named-err-not-found");
+
+    [Fact(DisplayName = "instn-star-err-not-found.js")]
+    public Task Port_instn_star_err_not_found() => CompilationFailureTest("instn-star-err-not-found");
 }

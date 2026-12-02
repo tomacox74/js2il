@@ -15,6 +15,10 @@ public sealed partial class HIRToLIRLowerer
 
         switch (statement)
         {
+            case HIRAnnexBFunctionBindingCopy copy:
+                // This targets two environment records directly, not a with-object property.
+                return TryLoadVariable(copy.LexicalBinding, out var function, resolveBoundWith: false)
+                    && TryStoreToBinding(copy.VariableBinding, function, out _);
             case HIRDisposeResourcesStatement disposal:
                 return TryLowerDisposeResources(disposal);
             case HIRClassDecorationApplicationStatement decoration:

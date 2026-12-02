@@ -4,17 +4,17 @@
 
 [Back to Section14](Section14.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-09-10T01:08:36Z
+> Last generated (UTC): 2026-12-02T00:17:11Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
-| 14.16 | The debugger Statement | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-debugger-statement) |
+| 14.16 | The debugger Statement | Supported | [tc39.es](https://tc39.es/ecma262/#sec-debugger-statement) |
 
 ## Subclauses
 
 | Clause | Title | Status | Spec |
 |---:|---|---|---|
-| 14.16.1 | Runtime Semantics: Evaluation | Not Yet Supported | [tc39.es](https://tc39.es/ecma262/#sec-debugger-statement-runtime-semantics-evaluation) |
+| 14.16.1 | Runtime Semantics: Evaluation | Supported | [tc39.es](https://tc39.es/ecma262/#sec-debugger-statement-runtime-semantics-evaluation) |
 
 ## Support
 
@@ -30,5 +30,5 @@ Feature-level support tracking with repo test references and optional test262 ev
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
 |---|---|---|---|---|
-| debugger statement | Not Yet Supported |  |  | Rejected by Jroc.Validation.JavaScriptAstValidator as unsupported. |
+| debugger statement | Supported |  | `test/language/statements/debugger/statement.js` | The statement parses in statement position and completes normally. JROC does not provide a host debugger hook for this statement. |
 

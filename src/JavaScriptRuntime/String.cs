@@ -2399,28 +2399,41 @@ namespace JavaScriptRuntime
                 }
 
                 re.SetLastIndexValue(0d);
+                if (result.Count > 0)
+                {
+                    re.RecordLegacyMatch(input, searchIndex - literalPattern.Length, literalPattern.Length);
+                }
                 return result.Count == 0 ? JsNull.Null : result;
             }
 
-            if (re.CanUseEnumerateMatchesFastPath)
+            if (re.CanUseEnumerateMatchesFastPath && !re.HasCaptures)
             {
+                var lastIndex = 0;
+                var lastLength = 0;
                 foreach (var match in re.Regex.EnumerateMatches(input.AsSpan()))
                 {
                     result.Add(input.Substring(match.Index, match.Length));
+                    lastIndex = match.Index;
+                    lastLength = match.Length;
                 }
 
                 re.SetLastIndexValue(0d);
+                if (result.Count > 0)
+                {
+                    re.RecordLegacyMatch(input, lastIndex, lastLength);
+                }
                 return result.Count == 0 ? JsNull.Null : result;
             }
 
             while (re.TryMatch(input, out var match))
             {
                 result.Add(match.Value);
-                re.UpdateLastIndexAfterSuccess(input, match);
+                re.CompleteMatch(input, match.Index, match.Length, match);
 
-                if (re.GetLastIndexLength() > input.Length)
+                if (match.Length == 0)
                 {
-                    break;
+                    var index = (int)re.GetLastIndexLength();
+                    re.SetLastIndexValue((double)AdvanceSplitIndex(input, index, re.unicode || re.unicodeSets));
                 }
             }
 
@@ -2434,11 +2447,12 @@ namespace JavaScriptRuntime
             try
             {
                 re.lastIndex = 0;
-                if (!re.TryGetMatchBounds(input, out var matchIndex, out _))
+                if (!re.TryGetMatchBounds(input, out var matchIndex, out var length, out var captures))
                 {
                     return -1d;
                 }
 
+                re.CompleteMatch(input, matchIndex, length, captures);
                 return matchIndex;
             }
             finally
@@ -2729,7 +2743,7 @@ namespace JavaScriptRuntime
             {
                 if (builtinSplitter.IsEmptySplitPattern)
                 {
-                    return SplitWithEmptyRegExp(input, fullUnicode, maxCount);
+                    return SplitWithEmptyRegExp(input, fullUnicode, maxCount, builtinSplitter);
                 }
 
                 if (original.SimpleLiteralPattern is string literal
@@ -2740,7 +2754,7 @@ namespace JavaScriptRuntime
                     && flags.IndexOf('u') < 0
                     && flags.IndexOf('v') < 0)
                 {
-                    return SplitWithLiteralSeparator(input, literal, maxCount);
+                    return SplitWithLiteralSeparator(input, literal, maxCount, builtinSplitter);
                 }
 
                 if (!fullUnicode
@@ -2803,10 +2817,11 @@ namespace JavaScriptRuntime
             return result;
         }
 
-        private static JavaScriptRuntime.Array SplitWithEmptyRegExp(string input, bool unicode, int maxCount)
+        private static JavaScriptRuntime.Array SplitWithEmptyRegExp(string input, bool unicode, int maxCount, RegExp splitter)
         {
             if (input.Length == 0)
             {
+                splitter.RecordLegacyMatch(input, 0, 0);
                 return new JavaScriptRuntime.Array();
             }
 
@@ -2827,18 +2842,22 @@ namespace JavaScriptRuntime
                 {
                     elements[index] = CharToStringFast(input[index]);
                 }
+                splitter.RecordLegacyMatch(input, global::System.Math.Min(elements.Length, input.Length - 1), 0);
                 return result;
             }
 
             var inputIndex = 0;
+            var lastCodePointStart = 0;
             for (var index = 0; index < elements.Length; index++)
             {
+                lastCodePointStart = inputIndex;
                 var nextIndex = AdvanceSplitIndex(input, inputIndex, unicode: true);
                 elements[index] = nextIndex == inputIndex + 1
                     ? CharToStringFast(input[inputIndex])
                     : input.Substring(inputIndex, nextIndex - inputIndex);
                 inputIndex = nextIndex;
             }
+            splitter.RecordLegacyMatch(input, inputIndex < input.Length ? inputIndex : lastCodePointStart, 0);
 
             return result;
         }
@@ -2854,6 +2873,7 @@ namespace JavaScriptRuntime
             {
                 if (input.Length == 0)
                 {
+                    splitter.RecordLegacyMatch(input, 0, 0);
                     return result;
                 }
                 if (match.Index == input.Length)
@@ -2862,6 +2882,7 @@ namespace JavaScriptRuntime
                 }
 
                 var end = match.Index + match.Length;
+                splitter.RecordLegacyMatch(input, match.Index, match.Length);
                 if (end == start)
                 {
                     continue;
@@ -2896,7 +2917,7 @@ namespace JavaScriptRuntime
             return index + 1;
         }
 
-        private static JavaScriptRuntime.Array SplitWithLiteralSeparator(string input, string separator, int maxCount)
+        private static JavaScriptRuntime.Array SplitWithLiteralSeparator(string input, string separator, int maxCount, RegExp? splitter = null)
         {
             var result = new JavaScriptRuntime.Array(EstimateLiteralSplitCount(input, separator, maxCount));
             int start = 0;
@@ -2910,6 +2931,7 @@ namespace JavaScriptRuntime
                     break;
                 }
 
+                splitter?.RecordLegacyMatch(input, idx, separator.Length);
                 result.Add(input.Substring(start, idx - start));
                 start = idx + separator.Length;
 

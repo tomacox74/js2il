@@ -470,6 +470,11 @@ public sealed partial class HIRToLIRLowerer
                 DefineTempStorage(resultTempVar, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
                 return true;
 
+            case HIRInvalidCallTargetExpression invalidTarget:
+                resultTempVar = default;
+                return TryLowerExpression(invalidTarget.Call, out _)
+                    && TryEmitThrownBuiltInError("ReferenceError", "Invalid assignment target", out resultTempVar);
+
             case HIRPropertyAssignmentExpression propAssignExpr:
                 return TryLowerPropertyAssignmentExpression(propAssignExpr, out resultTempVar);
 

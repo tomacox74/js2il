@@ -5,6 +5,11 @@ namespace Jroc.HIR;
 
 public abstract class HIRPattern;
 
+public sealed class HIRInvalidCallTargetPattern(HIRInvalidCallTargetExpression target) : HIRPattern
+{
+    public HIRInvalidCallTargetExpression Target { get; } = target;
+}
+
 public sealed class HIRIdentifierPattern : HIRPattern
 {
     public HIRIdentifierPattern(Symbol symbol)

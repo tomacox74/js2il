@@ -3466,7 +3466,7 @@ function __jroc_esm_export(name, getter) {
             return false;
         }
 
-        if (record.HasStaticModuleSyntax)
+        if (module.UsesNativeStaticEsm || record.HasStaticModuleSyntax)
         {
             return false;
         }

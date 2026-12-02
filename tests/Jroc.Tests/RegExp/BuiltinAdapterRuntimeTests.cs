@@ -105,6 +105,50 @@ public sealed class BuiltinAdapterRuntimeTests
         });
     }
 
+    [Fact]
+    public void RegExpLegacyAccessorsKeepCapturesAndContextsAfterFailedMatchAndInputWrite()
+    {
+        WithRealm(() =>
+        {
+            var constructor = ObjectRuntime.GetItem(GlobalThis.globalThis, "RegExp")!;
+            var regexp = new JavaScriptRuntime.RegExp("(a)(b)?", "");
+            Assert.Equal(string.Empty, ObjectRuntime.GetItem(constructor, "$&"));
+
+            Assert.Equal(true, regexp.test("xxabyy"));
+            Assert.Equal(false, regexp.test("zzz"));
+            ObjectRuntime.SetItem(constructor, "$_", "manual");
+
+            Assert.Equal("manual", ObjectRuntime.GetItem(constructor, "input"));
+            Assert.Equal("ab", ObjectRuntime.GetItem(constructor, "lastMatch"));
+            Assert.Equal("a", ObjectRuntime.GetItem(constructor, "$1"));
+            Assert.Equal("b", ObjectRuntime.GetItem(constructor, "$+"));
+            Assert.Equal("xx", ObjectRuntime.GetItem(constructor, "$`"));
+            Assert.Equal("yy", ObjectRuntime.GetItem(constructor, "$'"));
+        });
+    }
+
+    [Fact]
+    public void RegExpLegacyMatchStateIsNotSharedBetweenRealms()
+    {
+        var foreign = WithRealm(() =>
+        {
+            var constructor = ObjectRuntime.GetItem(GlobalThis.globalThis, "RegExp")!;
+            var regexp = new JavaScriptRuntime.RegExp("a", "");
+            _ = regexp.exec("hello a");
+            return (constructor, regexp);
+        });
+
+        WithRealm(() =>
+        {
+            var constructor = ObjectRuntime.GetItem(GlobalThis.globalThis, "RegExp")!;
+            var localExec = ObjectRuntime.GetItem(JavaScriptRuntime.RegExp.Prototype, "exec");
+            _ = CallableOperations.Call1(localExec, foreign.regexp, "another a");
+
+            Assert.Equal(string.Empty, ObjectRuntime.GetItem(constructor, "input"));
+            Assert.Equal("hello a", ObjectRuntime.GetItem(foreign.constructor, "input"));
+        });
+    }
+
     private static T WithRealm<T>(Func<T> body)
     {
         var context = RuntimeExecutionContext.GetOrCreate(

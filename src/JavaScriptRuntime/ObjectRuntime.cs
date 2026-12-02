@@ -93,16 +93,7 @@ namespace JavaScriptRuntime
         {
             if (TryGetGlobalLexicalBinding(name, out var lexical) && lexical is not null)
             {
-                if (!lexical.Initialized)
-                {
-                    throw new ReferenceError($"Cannot access '{name}' before initialization");
-                }
-                if (lexical.Immutable)
-                {
-                    throw new TypeError("Assignment to constant variable.");
-                }
-                lexical.Value = value;
-                return value;
+                return SetGlobalLexicalBindingValue(lexical, name, value);
             }
             if (strict && !HasGlobalBinding(name))
             {
@@ -110,6 +101,38 @@ namespace JavaScriptRuntime
             }
 
             return SetProperty(GlobalThis.globalThis, name, value, throwOnError: strict);
+        }
+
+        public static object? ResolveStrictGlobalAssignmentTarget(string name)
+        {
+            if (TryGetGlobalLexicalBinding(name, out var lexical))
+            {
+                return lexical;
+            }
+            var global = GlobalThis.globalThis;
+            return HasProperty(global, name) ? global : null;
+        }
+
+        public static object? SetResolvedStrictGlobalBindingValue(object? target, string name, object? value)
+            => target switch
+            {
+                ScriptLexicalBinding lexical => SetGlobalLexicalBindingValue(lexical, name, value),
+                null => throw new ReferenceError($"{name} is not defined"),
+                _ => SetProperty(target, name, value, throwOnError: true)
+            };
+
+        private static object? SetGlobalLexicalBindingValue(ScriptLexicalBinding lexical, string name, object? value)
+        {
+            if (!lexical.Initialized)
+            {
+                throw new ReferenceError($"Cannot access '{name}' before initialization");
+            }
+            if (lexical.Immutable)
+            {
+                throw new TypeError("Assignment to constant variable.");
+            }
+            lexical.Value = value;
+            return value;
         }
 
         public static void EnsureGlobalVarBinding(string name)

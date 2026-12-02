@@ -790,6 +790,7 @@ public sealed partial class HIRToLIRLowerer
             // Non-function bindings also use runtime dispatch (e.g., locals/consts holding closures).
             if (symbol.Kind != BindingKind.Function
                 || symbol.BindingInfo.IsScriptGlobalBinding
+                || symbol.BindingInfo.ParticipatesInAnnexBFunctionCopy
                 || (callableId?.HasRestrictedFunctionProperties == true
                     && (callableId.Semantics.UsesThis
                         || callableId.Semantics.NestedArrowUsesThis))

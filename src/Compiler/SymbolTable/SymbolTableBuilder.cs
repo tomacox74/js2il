@@ -337,7 +337,16 @@ namespace Jroc.SymbolTables
             }
 
             var evalProgram = _parser.ParseJavaScript(stringLiteral.Value, $"{_currentModulePath}:eval");
-            BuildScopeRecursive(globalScope, evalProgram, currentScope);
+            var wasBuildingInlineEval = _buildingInlineEvalScope;
+            _buildingInlineEvalScope = true;
+            try
+            {
+                BuildScopeRecursive(globalScope, evalProgram, currentScope);
+            }
+            finally
+            {
+                _buildingInlineEvalScope = wasBuildingInlineEval;
+            }
             return true;
         }
 
@@ -345,6 +354,10 @@ namespace Jroc.SymbolTables
         {
             _globalBindingParentMap = null;
             _dynamicFunctionSites.Clear();
+            _annexBFunctionCandidates.Clear();
+            _allowAnnexBFunctions = !module.UsesNativeStaticEsm
+                && module.Ast is not Acornima.Ast.Module
+                && module.ModuleRecord?.HasStaticModuleSyntax != true;
             _currentModulePath = module.Path;
             var globalScope = new Scope(module.Name, ScopeKind.Global, null, module.Ast)
             {
@@ -381,6 +394,7 @@ namespace Jroc.SymbolTables
             {
                 ApplyNativeEsmBindings(globalScope, module);
             }
+            AddAnnexBFunctionBindings();
             _analysisCache = new ScopeAnalysisCache();
             try
             {
@@ -971,7 +985,8 @@ namespace Jroc.SymbolTables
                         {
                             CollectBindingNames(decl.Id, loopLocals);
                         }
-                        return forInDecl.Declarations.Any(decl => ContainsFreeVariable(decl.Id, loopLocals)) ||
+                        return forInDecl.Declarations.Any(decl => ContainsFreeVariable(decl.Id, loopLocals)
+                                   || ContainsFreeVariable(decl.Init, loopLocals)) ||
                                ContainsFreeVariable(forIn.Right, localVariables) ||
                                ContainsFreeVariable(forIn.Body, loopLocals);
                     }
@@ -2005,7 +2020,16 @@ namespace Jroc.SymbolTables
 
                     var blockScope = new Scope(blockName, ScopeKind.Block, currentScope, blockStmt);
                     foreach (var statement in blockStmt.Body)
-                        BuildScopeRecursive(globalScope, statement, blockScope);
+                        BuildAnnexBLexicalStatement(globalScope, statement, blockScope);
+                    break;
+                case IfStatement ifStatement when ifStatement.Consequent is FunctionDeclaration
+                    || ifStatement.Alternate is FunctionDeclaration:
+                    BuildScopeRecursive(globalScope, ifStatement.Test, currentScope);
+                    BuildAnnexBIfBranchScope(globalScope, ifStatement.Consequent, currentScope);
+                    if (ifStatement.Alternate != null)
+                    {
+                        BuildAnnexBIfBranchScope(globalScope, ifStatement.Alternate, currentScope);
+                    }
                     break;
                 case SwitchStatement switchStmt:
                     var switchScopeName = $"Switch_L{switchStmt.Location.Start.Line}C{switchStmt.Location.Start.Column}";
@@ -2026,7 +2050,7 @@ namespace Jroc.SymbolTables
 
                         foreach (var statement in switchCase.Consequent)
                         {
-                            BuildScopeRecursive(globalScope, statement, switchScope);
+                            BuildAnnexBLexicalStatement(globalScope, statement, switchScope);
                         }
                     }
                     break;
@@ -2481,6 +2505,10 @@ namespace Jroc.SymbolTables
                         {
                             BindPatternBindings(decl.Id, kind, targetScope, decl);
                             BuildPatternInitializerScopes(globalScope, decl.Id, forInScope);
+                            if (decl.Init != null)
+                            {
+                                BuildScopeRecursive(globalScope, decl.Init, forInScope);
+                            }
                         }
                     }
                     else
@@ -2523,7 +2551,9 @@ namespace Jroc.SymbolTables
                             {
                                 if (!catchScope.Bindings.ContainsKey(cid.Name))
                                 {
-                                    catchScope.Bindings[cid.Name] = new BindingInfo(cid.Name, BindingKind.Let, catchScope, cid);
+                                    var catchBinding = new BindingInfo(cid.Name, BindingKind.Let, catchScope, cid);
+                                    catchScope.Bindings[cid.Name] = catchBinding;
+                                    catchScope.SimpleCatchParameter = catchBinding;
                                 }
                             }
                             else if (handler.Param != null)
@@ -2544,7 +2574,7 @@ namespace Jroc.SymbolTables
                             {
                                 foreach (var statement in catchBlock.Body)
                                 {
-                                    BuildScopeRecursive(globalScope, statement, catchScope);
+                                    BuildAnnexBLexicalStatement(globalScope, statement, catchScope);
                                 }
                             }
                         }
@@ -2878,6 +2908,7 @@ namespace Jroc.SymbolTables
                         foreach (var decl in forInDecl.Declarations)
                         {
                             CollectFreeVariables(decl.Id, loopLocals, targetVariables, result);
+                            CollectFreeVariables(decl.Init, loopLocals, targetVariables, result);
                         }
                     }
                     else

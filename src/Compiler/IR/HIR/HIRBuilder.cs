@@ -1694,6 +1694,16 @@ partial class HIRMethodBuilder
     {
         hirStatements = new List<HIRStatement>(_statements.Count + 16);
         hirStatements.AddRange(_statements);
+        if (_currentScope.Kind != ScopeKind.Global)
+        {
+            foreach (var binding in _currentScope.Bindings.Values)
+            {
+                if (binding.IsAnnexBHoistedVariable)
+                {
+                    hirStatements.Add(new HIRVariableDeclaration(new Symbol(binding), null));
+                }
+            }
+        }
         if (!TryAppendHoistedFunctionDeclarations(statements, hirStatements))
         {
             return false;
@@ -2660,6 +2670,36 @@ partial class HIRMethodBuilder
         return true;
     }
 
+    private bool TryParseIfBranch(Statement branch, out HIRStatement? hirStatement)
+    {
+        if (branch is not FunctionDeclaration { Id: Identifier id }
+            || FindChildScopeForAstNode(id) is not { Kind: ScopeKind.Block } blockScope)
+        {
+            return TryParseNestedStatement(branch, out hirStatement);
+        }
+
+        var previousScope = _currentScope;
+        _currentScope = blockScope;
+        try
+        {
+            hirStatement = null;
+            var statements = new List<HIRStatement>();
+            if (!TryAppendHoistedFunctionDeclarations([branch], statements)
+                || !TryParseNestedStatement(branch, out var declaration))
+            {
+                return false;
+            }
+
+            statements.Add(declaration!);
+            hirStatement = new HIRBlock(statements, GetMaterializedBlockScopeName(blockScope));
+            return true;
+        }
+        finally
+        {
+            _currentScope = previousScope;
+        }
+    }
+
     private bool TryParseStatement(Acornima.Ast.Statement statement, out HIRStatement? hirStatement)
     {
         hirStatement = null;
@@ -2667,8 +2707,8 @@ partial class HIRMethodBuilder
         switch (statement)
         {
             case EmptyStatement:
-                // Empty statements can appear from stray semicolons (e.g., after function declarations).
-                // Treat as a no-op.
+            case DebuggerStatement:
+                // This host does not supply a debugger statement hook.
                 hirStatement = new HIRBlock([]);
                 return true;
 
@@ -2705,13 +2745,13 @@ partial class HIRMethodBuilder
                     return false;
                 }
 
-                if (!TryParseNestedStatement(ifStmt.Consequent, out var consequentStmt))
+                if (!TryParseIfBranch(ifStmt.Consequent, out var consequentStmt))
                 {
                     return false;
                 }
 
                 HIRStatement? alternateStmt = null;
-                if (ifStmt.Alternate != null && !TryParseNestedStatement(ifStmt.Alternate, out alternateStmt))
+                if (ifStmt.Alternate != null && !TryParseIfBranch(ifStmt.Alternate, out alternateStmt))
                 {
                     return false;
                 }
@@ -2755,10 +2795,12 @@ partial class HIRMethodBuilder
                 };
                 return true;
 
-            case FunctionDeclaration:
-                // Function declarations are hoisted and compiled separately by the two-phase IR pipeline.
-                // In the main method body, we skip them (they're not executable statements).
-                hirStatement = new HIRBlock([]); // empty block = no-op
+            case FunctionDeclaration declaration:
+                // Annex B copies the current lexical value when execution reaches the declaration.
+                hirStatement = declaration.Id is Identifier functionId
+                    && _currentScope.AnnexBFunctionTargets?.TryGetValue(declaration, out var target) == true
+                    ? new HIRAnnexBFunctionBindingCopy(_currentScope.Bindings[functionId.Name], target)
+                    : new HIRBlock([]);
                 return true;
 
             case ClassDeclaration classDecl:
@@ -3138,7 +3180,7 @@ partial class HIRMethodBuilder
                         }
                         targetPattern = new HIRIdentifierPattern(symbol);
                     }
-                    else if (forOfStmt.Left is ObjectPattern or ArrayPattern or AssignmentPattern or RestElement or MemberExpression)
+                    else if (forOfStmt.Left is ObjectPattern or ArrayPattern or AssignmentPattern or RestElement or MemberExpression or CallExpression)
                     {
                         if (!TryParsePattern(forOfStmt.Left, out targetPattern))
                         {
@@ -3284,7 +3326,7 @@ partial class HIRMethodBuilder
                         }
                         targetPattern = new HIRIdentifierPattern(symbol);
                     }
-                    else if (forInStmt.Left is ObjectPattern or ArrayPattern or AssignmentPattern or RestElement or MemberExpression)
+                    else if (forInStmt.Left is ObjectPattern or ArrayPattern or AssignmentPattern or RestElement or MemberExpression or CallExpression)
                     {
                         if (!TryParsePattern(forInStmt.Left, out targetPattern))
                         {
@@ -3302,6 +3344,22 @@ partial class HIRMethodBuilder
                     {
                         _currentScope = previousForInScope;
                         return false;
+                    }
+
+                    if (forInStmt.Left is VariableDeclaration { Kind: VariableDeclarationKind.Var } varHead
+                        && varHead.Declarations[0].Init is { } initializer)
+                    {
+                        if (targetPattern is not HIRIdentifierPattern identifier
+                            || !TryParseExpression(initializer, out var value))
+                        {
+                            _currentScope = previousForInScope;
+                            return false;
+                        }
+                        var assignment = new HIRAssignmentExpression(identifier.Symbol, Acornima.Operator.Assignment, value!)
+                        {
+                            IsBindingInitialization = true
+                        };
+                        enumerableExpr = new HIRSequenceExpression([assignment, enumerableExpr!]);
                     }
 
                     _currentScope = previousForInScope;
@@ -3435,23 +3493,11 @@ partial class HIRMethodBuilder
                     }
 
                     _currentScope = previousSwitchScope;
-                    var loweredSwitch = new HIRSwitchStatement(
+                    hirStatement = new HIRSwitchStatement(
                         discriminant!,
                         cases,
-                        hoistedDeclarations.Count == 0
-                            ? GetMaterializedBlockScopeName(switchScope)
-                            : null);
-                    if (hoistedDeclarations.Count == 0)
-                    {
-                        hirStatement = loweredSwitch;
-                    }
-                    else
-                    {
-                        hoistedDeclarations.Add(loweredSwitch);
-                        hirStatement = new HIRBlock(
-                            hoistedDeclarations,
-                            GetMaterializedBlockScopeName(switchScope));
-                    }
+                        GetMaterializedBlockScopeName(switchScope),
+                        hoistedDeclarations);
                     return true;
                 }
 
@@ -3711,6 +3757,14 @@ partial class HIRMethodBuilder
         {
             case Acornima.Ast.Identifier id:
                 pattern = new HIRIdentifierPattern(_currentScope.FindSymbol(id.Name));
+                return true;
+
+            case CallExpression callTarget:
+                if (!TryParseExpression(callTarget, out var callTargetExpr))
+                {
+                    return false;
+                }
+                pattern = new HIRInvalidCallTargetPattern(new HIRInvalidCallTargetExpression(callTargetExpr!));
                 return true;
 
             case Acornima.Ast.MemberExpression memberExpr:
@@ -4363,13 +4417,9 @@ partial class HIRMethodBuilder
                     && !(isArrayCtor || isStringCtor || isBooleanCtor || isNumberCtor)
                     && !string.Equals(calleeName, "Date", StringComparison.Ordinal))
                 {
-                    bool isStaticClass = intrinsicType.IsAbstract && intrinsicType.IsSealed;
-                    if (isStaticClass && !isConstructibleGlobalThisProperty)
-                    {
-                        // Constructible intrinsics must be non-static classes.
-                        return false;
-                    }
-                    if (newArgExprs.Count > 3)
+                    // Namespace objects and user replacements use the dynamic
+                    // path, where constructibility is checked at runtime.
+                    if (!(intrinsicType.IsAbstract && intrinsicType.IsSealed) && newArgExprs.Count > 3)
                     {
                         return false;
                     }
@@ -4384,7 +4434,9 @@ partial class HIRMethodBuilder
                     return false;
                 }
 
-                hirExpr = new HIRUpdateExpression(updateExpr.Operator, updateExpr.Prefix, updateArgExpr!);
+                hirExpr = updateExpr.Argument is CallExpression
+                    ? new HIRInvalidCallTargetExpression(updateArgExpr!)
+                    : new HIRUpdateExpression(updateExpr.Operator, updateExpr.Prefix, updateArgExpr!);
                 return true;
 
             case UnaryExpression unaryExpr:
@@ -4436,6 +4488,15 @@ partial class HIRMethodBuilder
                 hirExpr = new HIRVariableExpression(symbol);
                 return true;
             case AssignmentExpression assignExpr:
+                if (assignExpr.Left is CallExpression lhsCall)
+                {
+                    if (!TryParseExpression(lhsCall, out var lhsCallExpr))
+                    {
+                        return false;
+                    }
+                    hirExpr = new HIRInvalidCallTargetExpression(lhsCallExpr!);
+                    return true;
+                }
                 // Handle assignment expressions (e.g., x = 5, y = x + 1)
                 if (!TryParseExpression(assignExpr.Right, out var assignValueExpr))
                 {

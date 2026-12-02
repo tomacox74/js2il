@@ -977,6 +977,25 @@
         "notes": "Reinitializes a same-realm RegExp in place using coerced strings or another RegExp's internal source and flags. Rejects subclass instances, checks syntax before replacing the matcher, and resets lastIndex after updating the matcher."
       },
       {
+        "clause": "22.2.5",
+        "feature": "Annex B RegExp constructor match accessors",
+        "status": "Supported with Limitations",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/built-ins/RegExp/legacy-accessors/index/RemainingConformanceExecutionTests.cs",
+          "tests/Jroc.Tests/RegExp/BuiltinAdapterRuntimeTests.cs"
+        ],
+        "notes": "The deprecated input, match, capture, and context accessors expose realm-local information from successful matches. The original constructor is required as the accessor receiver, including for aliases and the input setter."
+      },
+      {
+        "clause": "22.2.1",
+        "feature": "Annex B non-Unicode escape syntax",
+        "status": "Supported with Limitations",
+        "testScripts": [
+          "tests/Jroc.Test262.Tests/annexB/language/literals/regexp/RemainingConformanceExecutionTests.cs"
+        ],
+        "notes": "Non-Unicode patterns distinguish valid numeric backreferences from legacy octal and identity escapes, and apply legacy control-character rules inside and outside character classes. Original pattern text is preserved."
+      },
+      {
         "clause": "22.2.6.10",
         "feature": "get RegExp.prototype.multiline",
         "status": "Supported with Limitations",

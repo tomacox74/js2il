@@ -4,7 +4,7 @@
 
 [Back to Section22](Section22.md) | [Back to Index](../Index.md)
 
-> Last generated (UTC): 2026-12-01T23:58:38Z
+> Last generated (UTC): 2026-12-02T00:17:11Z
 
 | Clause | Title | Status | Link |
 |---:|---|---|---|
@@ -112,6 +112,12 @@
 
 Feature-level support tracking with repo test references and optional test262 evidence.
 
+### 22.2.1 ([tc39.es](https://tc39.es/ecma262/#sec-patterns))
+
+| Feature name | Status | Test scripts | test262 evidence | Notes |
+|---|---|---|---|---|
+| Annex B non-Unicode escape syntax | Supported with Limitations | `tests/Jroc.Test262.Tests/annexB/language/literals/regexp/RemainingConformanceExecutionTests.cs` |  | Non-Unicode patterns distinguish valid numeric backreferences from legacy octal and identity escapes, and apply legacy control-character rules inside and outside character classes. Original pattern text is preserved. |
+
 ### 22.2.1.1 ([tc39.es](https://tc39.es/ecma262/#sec-patterns-static-semantics-early-errors))
 
 | Feature name | Status | Test scripts | test262 evidence | Notes |
@@ -149,6 +155,12 @@ Feature-level support tracking with repo test references and optional test262 ev
 |---|---|---|---|---|
 | Cross-realm RegExp constructor default prototype | Supported | [`proto-from-ctor-realm.js`](../../../tests/Jroc.Test262.Tests/built-ins/RegExp/JavaScript/proto-from-ctor-realm.js) | `test/built-ins/RegExp/proto-from-ctor-realm.js` | When the new target's prototype is not an object, construction uses the RegExp.prototype intrinsic from the new target's realm. |
 | RegExp ( pattern , flags ) | Supported with Limitations | [`IntrinsicCallables_RegExp_Callable_CreatesRegex.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_RegExp_Callable_CreatesRegex.js)<br>[`IntrinsicCallables_RegExp_Flags_Getter.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_RegExp_Flags_Getter.js)<br>[`IntrinsicCallables_RegExp_ModernFlags_Basic.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_RegExp_ModernFlags_Basic.js)<br>[`IntrinsicCallables_RegExp_Sticky_Getters.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_RegExp_Sticky_Getters.js)<br>[`IntrinsicCallables_RegExp_ToString_Basic.js`](../../../tests/Jroc.Tests/IntrinsicCallables/JavaScript/IntrinsicCallables_RegExp_ToString_Basic.js)<br>`tests/Jroc.Test262.Tests/built-ins/RegExp/ExecutionTests.RegExpSyntaxBatch.cs`<br>`tests/Jroc.Test262.Tests/built-ins/RegExp/lookBehind/ExecutionTests.RegExpSyntaxBatch.cs`<br>`tests/Jroc.Tests/RegExp/CompiledPatternCacheTests.cs`<br>`tests/Jroc.Tests/RegExp/AdaptiveCompilationTests.cs` | suite `built_ins.RegExp`<br>suite `built_ins.RegExp.lookBehind` | Constructor-like calls and CreateLiteral evaluations share source/compilation-option artifacts while preserving fresh RegExp identity and independent lastIndex. Patterns start interpreted; the 64th dynamic or literal construction attempts one compiled-tier promotion, with at most 256 cached/in-flight compiled entries. Concurrent constructors may keep using the interpreted tier; eviction retires compiled cache references, and failed promotion reports a Trace warning and permanently retains the interpreted tier. Runtimes without dynamic code remain interpreted. Matching does not increment construction counts. All g, i, m, s, u, v, d, and y flags are parsed and reflected. Construction observes IsRegExp once, reads source/flags in specification order, distinguishes omitted flags from null, and rejects Symbol string coercions. Callable identity return additionally requires IsRegExp and the original constructor. Constructor length is 2. Unicode capture names, including escaped identifiers, are validated by the JavaScript grammar and decoded independently of CLR Unicode versions. The implementation remains .NET Regex-backed, not a claim of complete standalone ECMAScript matcher parity. |
+
+### 22.2.5 ([tc39.es](https://tc39.es/ecma262/#sec-properties-of-the-regexp-constructor))
+
+| Feature name | Status | Test scripts | test262 evidence | Notes |
+|---|---|---|---|---|
+| Annex B RegExp constructor match accessors | Supported with Limitations | `tests/Jroc.Test262.Tests/annexB/built-ins/RegExp/legacy-accessors/index/RemainingConformanceExecutionTests.cs`<br>`tests/Jroc.Tests/RegExp/BuiltinAdapterRuntimeTests.cs` |  | The deprecated input, match, capture, and context accessors expose realm-local information from successful matches. The original constructor is required as the accessor receiver, including for aliases and the input setter. |
 
 ### 22.2.5.1 ([tc39.es](https://tc39.es/ecma262/#sec-regexp.escape))
 

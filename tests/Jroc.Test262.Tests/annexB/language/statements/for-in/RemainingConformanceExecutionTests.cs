@@ -21,4 +21,7 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "var-objectbindingpattern-initializer.js")]
     public Task Port_var_objectbindingpattern_initializer() => CompilationFailureTest("var-objectbindingpattern-initializer");
+
+    [Fact(DisplayName = "nonstrict-initializer.js")]
+    public Task Port_nonstrict_initializer() => ExecutionTestFromFile("nonstrict-initializer");
 }

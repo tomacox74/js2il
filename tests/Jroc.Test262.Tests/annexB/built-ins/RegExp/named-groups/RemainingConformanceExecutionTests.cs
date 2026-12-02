@@ -6,4 +6,7 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "non-unicode-malformed-lookbehind.js")]
     public Task Port_non_unicode_malformed_lookbehind() => ExecutionTestFromFile("non-unicode-malformed-lookbehind");
+
+    [Fact(DisplayName = "non-unicode-malformed.js")]
+    public Task Port_non_unicode_malformed() => ExecutionTestFromFile("non-unicode-malformed");
 }

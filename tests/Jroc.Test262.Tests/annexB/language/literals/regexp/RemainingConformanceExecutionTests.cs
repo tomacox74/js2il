@@ -18,4 +18,13 @@ public sealed class RemainingConformanceExecutionTests : DiskExecutionTestsBase
 
     [Fact(DisplayName = "quantifiable-assertion-not-followed-by.js")]
     public Task Port_quantifiable_assertion_not_followed_by() => ExecutionTestFromFile("quantifiable-assertion-not-followed-by");
+
+    [Fact(DisplayName = "class-escape.js")]
+    public Task Port_class_escape() => ExecutionTestFromFile("class-escape");
+
+    [Fact(DisplayName = "identity-escape.js")]
+    public Task Port_identity_escape() => ExecutionTestFromFile("identity-escape");
+
+    [Fact(DisplayName = "legacy-octal-escape.js")]
+    public Task Port_legacy_octal_escape() => ExecutionTestFromFile("legacy-octal-escape");
 }

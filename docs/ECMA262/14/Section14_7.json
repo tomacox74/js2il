@@ -579,6 +579,7 @@
           "test/language/statements/for-in/head-const-bound-names-fordecl-tdz.js",
           "test/language/statements/for-in/head-decl-expr.js",
           "test/language/statements/for-in/head-expr-expr.js",
+          "test/annexB/language/statements/for-in/nonstrict-initializer.js",
           "test/language/statements/for-in/head-let-bound-names-fordecl-tdz.js",
           "test/language/statements/for-in/head-let-destructuring.js",
           "test/language/statements/for-in/head-let-fresh-binding-per-iteration.js",
@@ -594,7 +595,7 @@
           "test/language/statements/for-in/S12.6.4_A7_T2.js",
           "test/language/block-scope/syntax/for-in/acquire-properties-from-array.js"
         ],
-        "notes": "Lowered via a native For-In Iterator (EnumerateObjectProperties/CreateForInIterator) and consumed through JavaScriptRuntime.Object.IteratorNext + IteratorResultDone/Value. Each next() step re-checks key presence so deletions during enumeration are respected, including indexed properties on resizable ArrayBuffer-backed typed arrays. Loop-head RHS evaluation observes let/const TDZ bindings in the loop lexical scope, and current bounded test262 coverage also exercises fresh per-iteration lexical bindings, destructuring heads, inherited array-index setters, and block-scoped array property acquisition. Prototype chain semantics are approximated for CLR objects by walking the CLR type hierarchy (declared public instance members per type); ExpandoObject/IDictionary do not currently expose a JS-observable [[Prototype]] chain."
+        "notes": "Lowered via a native For-In Iterator (EnumerateObjectProperties/CreateForInIterator) and consumed through JavaScriptRuntime.Object.IteratorNext + IteratorResultDone/Value. Each next() step re-checks key presence so deletions during enumeration are respected, including indexed properties on resizable ArrayBuffer-backed typed arrays. Loop-head RHS evaluation observes let/const TDZ bindings in the loop lexical scope. In sloppy code, an Annex B initializer on a simple var binding runs once before evaluating the enumerated expression. Prototype chain semantics are approximated for CLR objects by walking the CLR type hierarchy (declared public instance members per type); ExpandoObject/IDictionary do not currently expose a JS-observable [[Prototype]] chain."
       },
       {
         "clause": "14.7.5",

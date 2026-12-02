@@ -25,6 +25,10 @@ public class BindingInfo
     public Node DeclarationNode { get; }
     public bool IsSynthetic { get; init; }
     public bool HasHoistedFunctionDeclaration { get; set; }
+    internal bool HasAnnexBFunctionWrite { get; set; }
+    internal bool IsAnnexBFunctionSource { get; set; }
+    internal bool IsAnnexBHoistedVariable { get; init; }
+    internal bool ParticipatesInAnnexBFunctionCopy => HasAnnexBFunctionWrite || IsAnnexBFunctionSource;
     public bool IsScriptGlobalBinding
         => DeclaringScope.UsesScriptSemantics
            && !IsSynthetic

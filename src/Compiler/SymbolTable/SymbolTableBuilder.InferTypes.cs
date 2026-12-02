@@ -584,6 +584,12 @@ public partial class SymbolTableBuilder
             return false;
         }
 
+        if (scope.AstNode is FunctionDeclaration declaration
+            && scope.Parent?.AnnexBFunctionTargets?.ContainsKey(declaration) == true)
+        {
+            return false;
+        }
+
         if (scope.Parent?.Kind != ScopeKind.Class
             && scope.AstNode is not FunctionDeclaration
             && scope.AstNode is not FunctionExpression
@@ -822,7 +828,7 @@ public partial class SymbolTableBuilder
 
     private Scope? TryGetCallableScopeForBinding(Scope root, BindingInfo? binding)
     {
-        if (binding == null)
+        if (binding == null || binding.ParticipatesInAnnexBFunctionCopy)
         {
             return null;
         }
@@ -839,7 +845,7 @@ public partial class SymbolTableBuilder
 
     private Scope? TryGetStableDirectCallableScopeForBinding(Scope root, BindingInfo? binding)
     {
-        if (binding == null)
+        if (binding == null || binding.ParticipatesInAnnexBFunctionCopy)
         {
             return null;
         }
@@ -1520,6 +1526,13 @@ public partial class SymbolTableBuilder
         // - Additionally, we infer stable types for captured const bindings (safe: cannot be reassigned).
         foreach (var binding in scope.Bindings.Values)
         {
+            if (binding.HasAnnexBFunctionWrite)
+            {
+                binding.IsStableType = false;
+                binding.ClrType = null;
+                continue;
+            }
+
             if (binding.IsCaptured && binding.Kind != BindingKind.Const)
             {
                 if (TryInferStableCapturedBindingClrType(scope, binding, proposedClrTypes, out var capturedType)
@@ -3030,7 +3043,7 @@ public partial class SymbolTableBuilder
                 if (ce.Callee is Identifier functionId && scope != null)
                 {
                     var resolvedBinding = TryResolveBinding(scope, functionId.Name);
-                    if (resolvedBinding?.DeclarationNode is FunctionDeclaration functionDecl)
+                    if (resolvedBinding is { ParticipatesInAnnexBFunctionCopy: false, DeclarationNode: FunctionDeclaration functionDecl })
                     {
                         var root = FindRootScope(scope);
                         var functionScope = root != null ? FindScopeByAstNode(root, functionDecl) : null;
