@@ -117,8 +117,8 @@ namespace JavaScriptRuntime
             => target switch
             {
                 ScriptLexicalBinding lexical => SetGlobalLexicalBindingValue(lexical, name, value),
-                null => throw new ReferenceError($"{name} is not defined"),
-                _ => SetProperty(target, name, value, throwOnError: true)
+                _ when target is not null && HasProperty(target, name) => SetProperty(target, name, value, throwOnError: true),
+                _ => throw new ReferenceError($"{name} is not defined")
             };
 
         private static object? SetGlobalLexicalBindingValue(ScriptLexicalBinding lexical, string name, object? value)
