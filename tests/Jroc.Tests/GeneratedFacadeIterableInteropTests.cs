@@ -58,6 +58,66 @@ public sealed class GeneratedFacadeIterableInteropTests
         AssertConsumerOutput(result, "ready", "resume:undefined", "completed");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AsyncGenerator_ExceptionDuringIterationRunsFinally(bool throwsFromJavaScript)
+    {
+        using var harness = new GeneratedAssemblyConsumerHarness(
+            """
+            let cleanups = 0;
+            async function* sequence(throwFromGenerator) {
+              try {
+                yield "ready";
+                if (throwFromGenerator) throw new Error("generator boom");
+                yield "second";
+              } finally {
+                await Promise.resolve();
+                cleanups++;
+              }
+            }
+            function cleanupCount() { return cleanups; }
+            module.exports = { sequence, cleanupCount };
+            """,
+            "IterableConsumer");
+
+        var result = harness.Build(
+            $$"""
+            using var exports = IterableConsumer.Import();
+            var throwsFromJavaScript = {{(throwsFromJavaScript ? "true" : "false")}};
+            var consumerException = new InvalidOperationException("consumer boom");
+            try
+            {
+                await foreach (var value in exports.Sequence(throwsFromJavaScript))
+                {
+                    Console.WriteLine(value);
+                    if (!throwsFromJavaScript)
+                    {
+                        throw consumerException;
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                var expectedException = throwsFromJavaScript
+                    ? exception.Message.Contains("generator boom", StringComparison.Ordinal)
+                        || exception.InnerException?.Message.Contains("generator boom", StringComparison.Ordinal) == true
+                    : ReferenceEquals(exception, consumerException);
+                if (!expectedException) throw;
+
+                Console.WriteLine(exception.GetType().Name);
+                Console.WriteLine($"cleanups at catch: {exports.CleanupCount()}");
+            }
+            """,
+            run: true);
+
+        AssertConsumerOutput(
+            result,
+            "ready",
+            throwsFromJavaScript ? "JsErrorException" : "InvalidOperationException",
+            "cleanups at catch: 1");
+    }
+
     [Fact]
     public void JavaScriptDriver_PassesResumeValueAndReturnsResultToCSharp()
     {
