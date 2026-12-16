@@ -114,6 +114,25 @@ public sealed class GeneratedFacadeClassTests
             "True");
     }
 
+    [Fact]
+    public void Construct_ReplacementAccessorsUseTheReplacementAsReceiver()
+    {
+        AssertConsumerOutput(
+            """
+            using var exports = ClassConsumer.Import();
+            using var constructor = exports.GetReplacementConstructor();
+            using var result = constructor.Construct();
+
+            Console.WriteLine(result.GetDynamicProperty("scaled"));
+            result.SetDynamicProperty("scaled", 24);
+            Console.WriteLine(result.GetDynamicProperty("scaled"));
+            Console.WriteLine(exports.DescribeReplacement(result));
+            """,
+            "6",
+            "24",
+            "true:12");
+    }
+
     private const string ClassJavaScript =
         """
         class BaseCounter {
@@ -145,7 +164,12 @@ public sealed class GeneratedFacadeClassTests
         function remember(counter) { remembered = counter; }
         function isRemembered(counter) { return remembered === counter; }
         function readStaticState() { return `${Counter.shared}:${Counter.doubled}:${Counter.adjusted}`; }
-        const replacement = { replacementOnly: "replacement value" };
+        const replacement = {
+          replacementOnly: "replacement value",
+          state: 3,
+          get scaled() { return this.state * 2; },
+          set scaled(value) { this.state = value / 2; }
+        };
         class ReplacingCounter {
           constructor() { return replacement; }
         }
@@ -153,9 +177,12 @@ public sealed class GeneratedFacadeClassTests
           return class extends ReplacingCounter {};
         }
         function isReplacement(candidate) { return candidate === replacement; }
+        function describeReplacement(candidate) {
+          return `${isReplacement(candidate)}:${replacement.state}`;
+        }
         module.exports = {
           BaseCounter, Counter, ReplacingCounter, remember, isRemembered, readStaticState,
-          getReplacementConstructor, isReplacement
+          getReplacementConstructor, isReplacement, describeReplacement
         };
         """;
 
