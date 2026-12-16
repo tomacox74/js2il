@@ -94,6 +94,26 @@ public sealed class GeneratedFacadeClassTests
             "6");
     }
 
+    [Fact]
+    public void Construct_PreservesReplacementObjectAndItsMembers()
+    {
+        AssertConsumerOutput(
+            """
+            using var exports = ClassConsumer.Import();
+            using var typedResult = exports.ReplacingCounter.Construct();
+            Console.WriteLine(exports.IsReplacement(typedResult));
+
+            using var constructor = exports.GetReplacementConstructor();
+            using var result = constructor.Construct();
+
+            Console.WriteLine(result.GetDynamicProperty("replacementOnly"));
+            Console.WriteLine(exports.IsReplacement(result));
+            """,
+            "True",
+            "replacement value",
+            "True");
+    }
+
     private const string ClassJavaScript =
         """
         class BaseCounter {
@@ -125,7 +145,18 @@ public sealed class GeneratedFacadeClassTests
         function remember(counter) { remembered = counter; }
         function isRemembered(counter) { return remembered === counter; }
         function readStaticState() { return `${Counter.shared}:${Counter.doubled}:${Counter.adjusted}`; }
-        module.exports = { BaseCounter, Counter, remember, isRemembered, readStaticState };
+        const replacement = { replacementOnly: "replacement value" };
+        class ReplacingCounter {
+          constructor() { return replacement; }
+        }
+        function getReplacementConstructor() {
+          return class extends ReplacingCounter {};
+        }
+        function isReplacement(candidate) { return candidate === replacement; }
+        module.exports = {
+          BaseCounter, Counter, ReplacingCounter, remember, isRemembered, readStaticState,
+          getReplacementConstructor, isReplacement
+        };
         """;
 
     private static void AssertConsumerOutput(string consumer, params string[] expected)
