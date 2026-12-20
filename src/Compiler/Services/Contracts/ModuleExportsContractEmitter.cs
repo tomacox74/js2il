@@ -3519,33 +3519,8 @@ internal sealed class ModuleExportsContractEmitter
                 }
                 return TypeOrHandle.FromClr(typeof(object));
 
-            case Literal lit:
-                return lit.Value switch
-                {
-                    string => TypeOrHandle.FromClr(typeof(string)),
-                    bool => TypeOrHandle.FromClr(typeof(bool)),
-                    int or long or float or double or decimal => TypeOrHandle.FromClr(typeof(double)),
-                    System.Numerics.BigInteger => TypeOrHandle.FromClr(typeof(System.Numerics.BigInteger)),
-                    _ => TypeOrHandle.FromClr(typeof(object))
-                };
-
-            case BinaryExpression be:
-                // Conservative: arithmetic returns double, comparisons return bool.
-                if (be.Operator == Operator.Addition
-                    && (InferClrTypeFromExpression(be.Left, topLevelIndex, classFields, instanceInterfacesByClassName, ensureClassInstanceInterface).ClrType == typeof(string)
-                        || InferClrTypeFromExpression(be.Right, topLevelIndex, classFields, instanceInterfacesByClassName, ensureClassInstanceInterface).ClrType == typeof(string)))
-                {
-                    return TypeOrHandle.FromClr(typeof(string));
-                }
-
-                return be.Operator is Operator.Equality or Operator.Inequality or Operator.StrictEquality or Operator.StrictInequality
-                    or Operator.GreaterThan or Operator.GreaterThanOrEqual or Operator.LessThan or Operator.LessThanOrEqual
-                    or Operator.In or Operator.InstanceOf
-                    ? TypeOrHandle.FromClr(typeof(bool))
-                    : TypeOrHandle.FromClr(typeof(double));
-
-            case UnaryExpression ue when ue.Operator == Operator.LogicalNot:
-                return TypeOrHandle.FromClr(typeof(bool));
+            case Literal or UnaryExpression or BinaryExpression:
+                return TypeOrHandle.FromClr(InferScalarExpressionType(expr) ?? typeof(object));
 
             case Identifier id
                 when topLevelIndex != null
@@ -3616,6 +3591,54 @@ internal sealed class ModuleExportsContractEmitter
 
             default:
                 return TypeOrHandle.FromClr(typeof(object));
+        }
+    }
+
+    // Infer from syntax only here. An identifier in a callable can shadow a top-level binding;
+    // binding-aware inference, when available, is supplied separately by the symbol table.
+    private static Type? InferScalarExpressionType(Node? expression)
+    {
+        switch (expression)
+        {
+            case UnaryExpression { Operator: Operator.LogicalNot }:
+                return typeof(bool);
+
+            case UnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral }:
+                return typeof(double);
+
+            case BinaryExpression
+            {
+                Operator: Operator.Equality or Operator.Inequality or Operator.StrictEquality or Operator.StrictInequality
+                    or Operator.GreaterThan or Operator.GreaterThanOrEqual or Operator.LessThan or Operator.LessThanOrEqual
+                    or Operator.In or Operator.InstanceOf
+            }:
+                return typeof(bool);
+
+            case BinaryExpression { Operator: Operator.UnsignedRightShift }:
+                return typeof(double);
+
+            case BinaryExpression
+            {
+                Operator: Operator.Addition or Operator.Subtraction or Operator.Multiplication or Operator.Division
+                    or Operator.Remainder or Operator.Exponentiation or Operator.BitwiseAnd or Operator.BitwiseOr
+                    or Operator.BitwiseXor or Operator.LeftShift or Operator.RightShift
+            } binary:
+                var left = InferScalarExpressionType(binary.Left);
+                var right = InferScalarExpressionType(binary.Right);
+                if (binary.Operator == Operator.Addition && (left == typeof(string) || right == typeof(string)))
+                {
+                    return typeof(string);
+                }
+
+                if (left == right && (left == typeof(double) || left == typeof(System.Numerics.BigInteger)))
+                {
+                    return left;
+                }
+
+                return null;
+
+            default:
+                return PublicExportShapeAnalyzer.InferLiteralClrType(expression);
         }
     }
 

@@ -211,7 +211,7 @@ internal class JsHandleProxy : DispatchProxy
                     runtime,
                     target,
                     methodName,
-                    args ?? Array.Empty<object?>());
+                    UnpackParamsArray(targetMethod, args));
                 return JsReturnConverter.ConvertReturn(
                     runtime,
                     result,

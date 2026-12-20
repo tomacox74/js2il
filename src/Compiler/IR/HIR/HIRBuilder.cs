@@ -2409,7 +2409,8 @@ partial class HIRMethodBuilder
             return true;
         }
 
-        return parent is Property { Computed: false } property
+        // A shorthand key is also a value read and can expose the class.
+        return parent is Property { Computed: false, Shorthand: false } property
             && ReferenceEquals(property.Key, identifier);
     }
 

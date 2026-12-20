@@ -146,6 +146,47 @@ public sealed class GeneratedFacadeArgumentTests
     }
 
     [Fact]
+    public void GeneratedHandleMethods_UnpackDefaultRestAndDestructuredArguments()
+    {
+        using var harness = new GeneratedAssemblyConsumerHarness(
+            """
+            const service = {
+              configure(options = {}) {
+                const { port = 8080 } = options;
+                return `${arguments.length}|${port}`;
+              }
+            };
+            class Runner {
+              run(label = "default-run", count = 1) {
+                return `${arguments.length}|${label}|${count}`;
+              }
+              collect({ prefix }, ...items) {
+                return `${prefix}|${items.join(",")}`;
+              }
+            }
+            module.exports = { service, Runner };
+            """,
+            "HandleArgumentConsumer");
+
+        var result = harness.Build(
+            """
+            using var exports = HandleArgumentConsumer.Import();
+            using var service = exports.Service;
+            Console.WriteLine(service.Configure());
+            Console.WriteLine(service.Configure(new Dictionary<string, object?> { ["port"] = 3000 }));
+
+            using var runner = exports.Runner.Construct();
+            Console.WriteLine(runner.Run());
+            Console.WriteLine(runner.Run("fast"));
+            Console.WriteLine(runner.Run("fast", 4));
+            Console.WriteLine(runner.Collect(new Dictionary<string, object?> { ["prefix"] = "items" }, "a", "b"));
+            """,
+            run: true);
+
+        AssertConsumerOutput(result, "0|8080", "1|3000", "0|default-run|1", "1|fast|1", "2|fast|4", "items|a,b");
+    }
+
+    [Fact]
     public void OptionsObjects_JavaScriptHandlesPreserveOmittedEmptyPartialNestedNullAndIdentity()
     {
         using var harness = new GeneratedAssemblyConsumerHarness(
@@ -383,6 +424,62 @@ public sealed class GeneratedFacadeArgumentTests
             "partial=port=number:0(strict0:true,is0:true,in:true,own:true)|verbose=boolean:false|label=string:|missing=string:default-missing(in:false)|host=string:|retries=number:0(strict0:true)|tls=boolean:false",
             "destructured=number:0|boolean:false|string:|string:|number:0",
             "presentUndefined=port=number:8080(strict0:false,is0:false,in:true,own:true)|verbose=boolean:true|label=string:default-label|missing=string:default-missing(in:false)|host=string:127.0.0.1|retries=number:3(strict0:false)|tls=boolean:true");
+    }
+
+    [Fact]
+    public void OptionsObjects_BclDictionaryNormalizesNestedValuesAndPreservesGraphIdentity()
+    {
+        using var harness = new GeneratedAssemblyConsumerHarness(
+            """
+            const shared = { marker: "shared" };
+            function getShared() { return shared; }
+            function increment(value) { return value + 1; }
+            function getIncrement() { return increment; }
+            function inspect(options, alias) {
+              const result = [
+                options.tag === null && options.nested.note === null,
+                options.handle === shared,
+                options.long === 5 && options.decimal === 1.5 && options.char === "x",
+                typeof options.callback === "function" && options.callback(4) === 8,
+                options.nested.increment === increment && options.nested.increment(4) === 5,
+                options === alias && options.nested === options.other && options.nested.parent === options,
+                JSON.stringify({ tag: options.tag, handle: options.handle, note: options.nested.note })
+              ].join("|");
+              options.long = 9;
+              return result;
+            }
+            module.exports = { inspect, getShared, getIncrement, nullValue: null };
+            """,
+            "NestedOptionsConsumer");
+
+        var result = harness.Build(
+            """
+            using var exports = NestedOptionsConsumer.Import();
+            var jsNull = exports.NullValue;
+            using var shared = exports.GetShared();
+            using var increment = exports.GetIncrement();
+            var nested = new Dictionary<string, object?> { ["note"] = jsNull, ["increment"] = increment };
+            var options = new Dictionary<string, object?>
+            {
+                ["tag"] = jsNull,
+                ["handle"] = shared,
+                ["long"] = 5L,
+                ["decimal"] = 1.5m,
+                ["char"] = 'x',
+                ["callback"] = (Func<double, double>)(value => value * 2),
+                ["nested"] = nested,
+                ["other"] = nested
+            };
+            nested["parent"] = options;
+            Console.WriteLine(exports.Inspect(options, options));
+            Console.WriteLine(ReferenceEquals(options["handle"], shared) && options["long"] is 5L);
+            """,
+            run: true);
+
+        AssertConsumerOutput(
+            result,
+            """true|true|true|true|true|true|{"tag":null,"handle":{"marker":"shared"},"note":null}""",
+            "True");
     }
 
     private static void AssertConsumerOutput(GeneratedAssemblyConsumerResult result, params string[] expected)

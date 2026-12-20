@@ -15,6 +15,7 @@ The mapping depends on how the script is consumed:
 | JavaScript value | Typical .NET projection |
 |---|---|
 | `number` | `double` (the runtime represents numbers as `System.Double`) |
+| `bigint` | `System.Numerics.BigInteger`, including when boxed as `object` |
 | `string` | `string` |
 | `boolean` | `bool` |
 | `undefined` | `null` |
@@ -31,6 +32,11 @@ MSBuild-generated contracts:
 - When analysis cannot determine a narrower public type, a signature may use
   `object` or a generated fallback contract. A strongly typed facade does not
   imply every JavaScript parameter and return value has a concrete CLR type.
+  For example, a JavaScript function returning `a + b` for untyped parameters
+  uses `object` because the result can be a number, a string, or a bigint.
+- Methods with default, rest, or destructured parameters can expose
+  `params object[]`. Each supplied element is a JavaScript argument; supplying
+  no elements lets JavaScript apply its parameter defaults.
 - Generator and custom iterable results use `IEnumerable<object>`; async
   generator and async iterable results use `IAsyncEnumerable<object>`.
 - Date, RegExp, Error, Symbol, Map/Set/weak collections, ArrayBuffer,
@@ -47,6 +53,19 @@ In-memory module exports:
   - invocation of function values (`fn(123)`)
 
   are all marshalled onto the script thread and use JS calling conventions.
+
+## Passing options from .NET
+
+String-keyed `IDictionary<string, object?>` values are copied into JavaScript
+objects at the hosting boundary. Entries, including entries in nested
+dictionaries, use the same conversion as direct arguments: CLR numeric values
+such as `long` and `decimal` become JavaScript numbers, `char` becomes a string,
+delegates become callable, and JavaScript handles resolve to their original
+values. CLR `null` represents `undefined`; use a JavaScript `null` value from
+the same runtime for an explicit `null` entry. Repeated references and cycles
+are preserved within one conversion. JavaScript writes do not change the
+original dictionary; use a JavaScript object handle when the object needs to
+retain identity across calls.
 
 ## Async
 

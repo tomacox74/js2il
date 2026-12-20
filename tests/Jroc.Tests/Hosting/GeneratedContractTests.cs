@@ -78,7 +78,7 @@ public class GeneratedContractTests
     }
 
     [Fact]
-    public async Task GeneratedContracts_AsyncExport_ProjectsAsTaskOfT_AndIsAwaitable()
+    public async Task GeneratedContracts_PolymorphicAsyncExport_ProjectsAsTaskOfObject()
     {
         using var module = CompileAndLoadModuleAssemblyFromResource(
             rootModuleName: "hostingAsync",
@@ -91,7 +91,7 @@ public class GeneratedContractTests
 
         var addAsync = contractType.GetMethod("AddAsync", BindingFlags.Public | BindingFlags.Instance);
         Assert.NotNull(addAsync);
-        Assert.Equal(typeof(Task<double>), addAsync!.ReturnType);
+        Assert.Equal(typeof(Task<object>), addAsync!.ReturnType);
 
         var loadNoArgs = typeof(Jroc.Runtime.JsEngine)
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
@@ -105,12 +105,15 @@ public class GeneratedContractTests
         using var exports = (IDisposable)exportsObj!;
 
         var taskObj = addAsync.Invoke(exportsObj, new object?[] { 1.0, 2.0 });
-        var task = Assert.IsType<Task<double>>(taskObj);
+        var task = Assert.IsType<Task<object>>(taskObj);
 
         var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(2)));
         Assert.Same(task, completed);
 
-        Assert.Equal(3.0, await task);
+        Assert.Equal(3.0, Assert.IsType<double>(await task));
+
+        var stringTask = Assert.IsType<Task<object>>(addAsync.Invoke(exportsObj, new object?[] { "value=", 2.0 }));
+        Assert.Equal("value=2", Assert.IsType<string>(await stringTask.WaitAsync(TimeSpan.FromSeconds(2))));
     }
 
     [Fact]

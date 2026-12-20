@@ -208,24 +208,23 @@ public sealed class GeneratedFacadePrimitiveExportTests
     }
 
     [Fact]
-    public void BigInt_ObjectValuedAndNegativeExports_PreserveValueThroughPassBackAndDynamicFallback()
+    public void BigInt_ObjectValuedAndNegativeExports_ProjectAsBigInteger()
     {
-        // Object-typed BigInt returns (including negative literals, BigInt(...) calls, and echo)
-        // currently wrap BigInteger in JsDynamicValueProxy (#2526). This test verifies both
-        // pass-back identity in JavaScript and decimal recovery via the dynamic toString() fallback
-        // while staying compatible with direct BigInteger unboxing once #2526 is fixed.
         using var harness = new GeneratedAssemblyConsumerHarness(
             """
             const belowInt64 = -9223372036854775809n;
             const fromCall = BigInt("-18446744073709551617");
+            const numbers = [fromCall];
+            const map = new Map([["big", fromCall]]);
 
             function echo(value) { return value; }
+            async function echoAsync(value) { return value; }
             function describeBigInt(value, expectedText) {
               const expected = BigInt(expectedText);
               return `${typeof value}:${value === expected}:${value.toString()}`;
             }
 
-            module.exports = { belowInt64, fromCall, echo, describeBigInt };
+            module.exports = { belowInt64, fromCall, numbers, map, echo, echoAsync, describeBigInt };
             """,
             "BigIntFallbackConsumer");
 
@@ -235,22 +234,22 @@ public sealed class GeneratedFacadePrimitiveExportTests
             using System.Numerics;
             using var exports = BigIntFallbackConsumer.Import();
 
-            static BigInteger RecoverBigInt(object value) =>
-                value is BigInteger direct
-                    ? direct
-                    : BigInteger.Parse((string)((dynamic)value).toString(), CultureInfo.InvariantCulture);
-
             var expectedBelow = BigInteger.Parse("-9223372036854775809", CultureInfo.InvariantCulture);
             var expectedHugeNeg = BigInteger.Parse("-18446744073709551617", CultureInfo.InvariantCulture);
 
             object below = exports.BelowInt64!;
             object fromCall = exports.FromCall!;
             object echoed = exports.Echo(expectedBelow)!;
+            using var numbers = exports.Numbers;
+            using var map = exports.Map;
+            Task<object> pending = exports.EchoAsync(expectedBelow);
 
             Console.WriteLine(exports.DescribeBigInt(below, "-9223372036854775809"));
             Console.WriteLine(exports.DescribeBigInt(fromCall, "-18446744073709551617"));
             Console.WriteLine(exports.DescribeBigInt(echoed, "-9223372036854775809"));
-            Console.WriteLine($"{RecoverBigInt(below) == expectedBelow}|{RecoverBigInt(fromCall) == expectedHugeNeg}|{RecoverBigInt(echoed) == expectedBelow}");
+            Console.WriteLine($"{(BigInteger)below == expectedBelow}|{(BigInteger)fromCall == expectedHugeNeg}|{(BigInteger)echoed == expectedBelow}");
+            Console.WriteLine($"{(BigInteger)numbers.Get(0)! == expectedHugeNeg}|{(BigInteger)map.Get("big")! == expectedHugeNeg}|{(BigInteger)(await pending) == expectedBelow}");
+            Console.WriteLine(typeof(BigIntFallbackConsumer.Scripts.entry.IExports).GetProperty("BelowInt64")!.PropertyType);
             """,
             run: true);
 
@@ -259,7 +258,9 @@ public sealed class GeneratedFacadePrimitiveExportTests
             "bigint:true:-9223372036854775809",
             "bigint:true:-18446744073709551617",
             "bigint:true:-9223372036854775809",
-            "True|True|True");
+            "True|True|True",
+            "True|True|True",
+            "System.Numerics.BigInteger");
 
         using var directNeg = new GeneratedAssemblyConsumerHarness(
             "module.exports = -9223372036854775809n;",
@@ -269,14 +270,11 @@ public sealed class GeneratedFacadePrimitiveExportTests
             using System.Globalization;
             using System.Numerics;
             using var exports = DirectNegativeBigIntConsumer.Import();
-            object value = exports.Value!;
-            var recovered = value is BigInteger direct
-                ? direct
-                : BigInteger.Parse((string)((dynamic)value).toString(), CultureInfo.InvariantCulture);
-            Console.WriteLine(recovered.ToString(CultureInfo.InvariantCulture));
+            Console.WriteLine(((BigInteger)exports.Value!).ToString(CultureInfo.InvariantCulture));
+            Console.WriteLine(typeof(DirectNegativeBigIntConsumer.Scripts.entry.IExports).GetProperty("Value")!.PropertyType);
             """,
             run: true);
-        AssertConsumerOutput(directNegResult, "-9223372036854775809");
+        AssertConsumerOutput(directNegResult, "-9223372036854775809", "System.Numerics.BigInteger");
 
         using var esmDefaultNeg = new GeneratedAssemblyConsumerHarness(
             "export default -9223372036854775809n;",
@@ -286,14 +284,53 @@ public sealed class GeneratedFacadePrimitiveExportTests
             using System.Globalization;
             using System.Numerics;
             using var exports = EsmDefaultNegativeBigIntConsumer.Import();
-            object value = exports.Default!;
-            var recovered = value is BigInteger direct
-                ? direct
-                : BigInteger.Parse((string)((dynamic)value).toString(), CultureInfo.InvariantCulture);
-            Console.WriteLine(recovered.ToString(CultureInfo.InvariantCulture));
+            Console.WriteLine(((BigInteger)exports.Default!).ToString(CultureInfo.InvariantCulture));
+            Console.WriteLine(typeof(EsmDefaultNegativeBigIntConsumer.Scripts.entry.IExports).GetProperty("Default")!.PropertyType);
             """,
             run: true);
-        AssertConsumerOutput(esmDefaultNegResult, "-9223372036854775809");
+        AssertConsumerOutput(esmDefaultNegResult, "-9223372036854775809", "System.Numerics.BigInteger");
+    }
+
+    [Fact]
+    public void BinaryExpressions_InferOnlyGuaranteedResultTypes()
+    {
+        using var harness = new GeneratedAssemblyConsumerHarness(
+            """
+            const addedLiteral = 9223372036854775808n + 1n;
+            const a = "outer";
+            function shift() { return (-9223372036854775809n) >> 1n; }
+            function shiftByOne(a, one) { return a >> one; }
+            function add(a, b) { return a + b; }
+            function subtract(a) { return a - 2n; }
+            function numeric() { return 2 * 3; }
+            function unsigned(a) { return a >>> 1; }
+            function equal(a, b) { return a === b; }
+            module.exports = { addedLiteral, shift, shiftByOne, add, subtract, numeric, unsigned, equal };
+            """,
+            "BinaryConsumer");
+
+        var result = harness.Build(
+            """
+            using System.Numerics;
+            using var exports = BinaryConsumer.Import();
+            var contract = typeof(BinaryConsumer.Scripts.entry.IExports);
+            var big = (BigInteger)long.MaxValue + 1;
+            Console.WriteLine(contract.GetProperty("AddedLiteral")!.PropertyType);
+            Console.WriteLine(contract.GetMethod("Shift")!.ReturnType);
+            Console.WriteLine(contract.GetMethod("ShiftByOne")!.ReturnType);
+            Console.WriteLine(contract.GetMethod("Add")!.ReturnType);
+            Console.WriteLine(contract.GetMethod("Subtract")!.ReturnType);
+            Console.WriteLine(contract.GetMethod("Unsigned")!.ReturnType);
+            Console.WriteLine($"{(BigInteger)(object)exports.AddedLiteral == big + 1}|{(BigInteger)(object)exports.Shift() == (-(big + 1) >> 1)}");
+            Console.WriteLine($"{(object)exports.ShiftByOne(big, BigInteger.One) is BigInteger shifted && shifted == (big >> 1)}|{(object)exports.ShiftByOne(5, 1) is double intShift && intShift == 2}");
+            Console.WriteLine($"{(object)exports.Add(big, BigInteger.One) is BigInteger sum && sum == big + 1}|{(object)exports.Add(2, 3) is double number && number == 5}|{(object)exports.Add("value=", 2) is string text && text == "value=2"}");
+            Console.WriteLine($"{(object)exports.Subtract(big) is BigInteger difference && difference == big - 2}|{exports.Numeric()}|{exports.Unsigned(-2)}|{exports.Equal(big, big)}");
+            """,
+            run: true);
+
+        AssertConsumerOutput(result,
+            "System.Numerics.BigInteger", "System.Numerics.BigInteger", "System.Object", "System.Object", "System.Object", "System.Double",
+            "True|True", "True|True", "True|True|True", "True|6|2147483647|True");
     }
 
     [Fact]

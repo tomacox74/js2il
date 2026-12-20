@@ -575,9 +575,35 @@ internal sealed class JsRuntimeInstance : IDisposable
 
     internal object? NormalizeHostValue(object? value)
     {
+        Dictionary<IDictionary<string, object?>, JavaScriptRuntime.JsObject>? dictionaries = null;
+        return NormalizeHostValue(value, ref dictionaries);
+    }
+
+    private object? NormalizeHostValue(
+        object? value,
+        ref Dictionary<IDictionary<string, object?>, JavaScriptRuntime.JsObject>? dictionaries)
+    {
         if (value is null)
         {
             return null;
+        }
+
+        if (value is IDictionary<string, object?> dictionary && value is not JavaScriptRuntime.JsObject)
+        {
+            dictionaries ??= new(ReferenceEqualityComparer.Instance);
+            if (dictionaries.TryGetValue(dictionary, out var existing))
+            {
+                return existing;
+            }
+
+            var options = JavaScriptRuntime.ObjectRuntime.CreateOrdinaryObject();
+            dictionaries.Add(dictionary, options);
+            foreach (var (key, entry) in dictionary)
+            {
+                options.SetOwnPropertyValue(key, NormalizeHostValue(entry, ref dictionaries));
+            }
+
+            return options;
         }
 
         value = value switch
@@ -615,9 +641,10 @@ internal sealed class JsRuntimeInstance : IDisposable
         }
 
         var normalized = new object[arguments.Length];
+        Dictionary<IDictionary<string, object?>, JavaScriptRuntime.JsObject>? dictionaries = null;
         for (var index = 0; index < arguments.Length; index++)
         {
-            normalized[index] = NormalizeHostValue(arguments[index])!;
+            normalized[index] = NormalizeHostValue(arguments[index], ref dictionaries)!;
         }
 
         return normalized;

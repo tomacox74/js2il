@@ -6,7 +6,10 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
-_Nothing yet._
+- interop: unpack arguments for generated object and instance methods with
+  default, rest, or destructured parameters; normalize nested dictionary
+  options; and preserve `BigInteger` and polymorphic binary results across
+  generated C# facades (#2526, #2527, #2528, #2529).
 
 ## v0.12.41 - 2026-12-02
 

@@ -13,9 +13,10 @@ internal static class ExportMemberResolver
     {
         if (JavaScriptRuntime.CallableOperations.IsCallable(callable))
         {
+            // Receivers are already runtime values; only the host arguments need normalization.
             return JavaScriptRuntime.CallableOperations.Call(
                 callable,
-                runtime.NormalizeHostValue(receiver),
+                receiver,
                 runtime.NormalizeHostArguments(args));
         }
 
