@@ -21,13 +21,20 @@ Common causes:
 
 ## JsContractProjectionException
 
-Thrown when `module.exports` cannot be projected onto the requested contract surface.
+Thrown when `module.exports` or a return value cannot be projected onto the
+requested contract surface.
 
 Common causes:
 
 - missing export member
 - export shape mismatch (expected function but got object)
+- a package declaration promises an incompatible return type
 - a host-defined in-memory contract does not match the runtime script
+
+An `InvalidOperationException` thrown by a C# callback during a generated export
+call can also surface as `JsContractProjectionException`. Inspect
+`InnerException` to distinguish the original callback exception from an actual
+conversion failure.
 
 ## JsInvocationException
 
@@ -53,13 +60,16 @@ failures, `InnerException` is typically `JsErrorException`.
 
 ## JsErrorException
 
-Represents a JS `Error` (or other thrown JS value) that was raised during module evaluation or invocation.
+Represents a JS `Error` (or other thrown JS value) raised during module
+evaluation or invocation, or used to reject a Promise. A rejected Promise
+returned through a generated `Task` API faults that task.
 
 When available, it carries:
 
 - JS error name
 - JS message
 - JS stack
+- original non-`Error` value (`ThrownValue`)
 
 ## Compilation failures
 

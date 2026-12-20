@@ -49,8 +49,9 @@ catch (JsInvocationException ex)
 
 These exception types are in the runtime dependency provided transitively by
 `Jroc.SDK`. Catching them does not require replacing generated `Import()` calls
-with runtime loaders. Contract projection failures indicate a missing or
-incompatible export, such as an export mutated from a function into a value.
+with runtime loaders. For a contract projection failure, inspect
+`InnerException` to distinguish an incompatible export or return value from
+an exception originating in a C# callback.
 
 ## Generated script execution
 

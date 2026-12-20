@@ -321,6 +321,9 @@ public sealed class GeneratedFacadePhaseThreeTests
 
             using var exports = RichExportsAssembly.Import();
 
+            static object? Detail(Exception? exception, string name)
+                => exception?.GetType().GetProperty(name)?.GetValue(exception);
+
             Console.WriteLine(exports.Add(1, 2));
             Console.WriteLine(exports.Optional());
             Console.WriteLine(exports.Optional(6));
@@ -342,13 +345,21 @@ public sealed class GeneratedFacadePhaseThreeTests
             catch (Exception exception)
             {
                 Console.WriteLine(exception.GetType().Name);
-                Console.WriteLine(exception.Message.Contains("throwSync") || exception.Message.Contains("sync boom"));
+                Console.WriteLine($"{Detail(exception, "ModuleId")}:{Detail(exception, "MemberName")}");
+                Console.WriteLine($"{Detail(exception.InnerException, "JsName")}:{Detail(exception.InnerException, "JsMessage")}");
             }
+            Console.WriteLine(exports.Add(1, 2));
 
             var graph = exports.Graph;
+            try { _ = graph.Guarded; }
+            catch (Exception exception)
+            {
+                Console.WriteLine($"{Detail(exception, "MemberName")}:{Detail(exception.InnerException, "JsMessage")}");
+            }
             Console.WriteLine(ReferenceEquals(graph, exports.Graph));
             Console.WriteLine(graph.Read());
             graph.Value = 10;
+            Console.WriteLine(graph.Guarded);
             Console.WriteLine(graph.Doubled);
             graph.Doubled = 50;
             Console.WriteLine(graph.Value);
@@ -413,19 +424,26 @@ public sealed class GeneratedFacadePhaseThreeTests
             var concurrent = await Task.WhenAll(exports.DelayedAsync(1), exports.DelayedAsync(2));
             Console.WriteLine(string.Join(",", concurrent));
 
-            try { await exports.RejectError(); }
+            var errorTask = exports.RejectError();
+            try { await errorTask; }
             catch (Exception exception)
             {
                 Console.WriteLine(exception.GetType().Name);
-                Console.WriteLine(exception.Message.Contains("reject error"));
+                Console.WriteLine(errorTask.IsFaulted);
+                Console.WriteLine($"{Detail(exception, "ModuleId")}:{Detail(exception, "MemberName")}");
+                Console.WriteLine($"{Detail(exception, "JsName")}:{Detail(exception, "JsMessage")}");
             }
 
-            try { await exports.RejectValue(); }
+            var valueTask = exports.RejectValue();
+            try { await valueTask; }
             catch (Exception exception)
             {
                 Console.WriteLine(exception.GetType().Name);
-                Console.WriteLine(exception.Message.Contains("bad-value"));
+                Console.WriteLine(valueTask.IsFaulted);
+                Console.WriteLine($"{Detail(exception, "ModuleId")}:{Detail(exception, "MemberName")}");
+                Console.WriteLine(Detail(exception, "ThrownValue") is string reason ? reason : "not a string");
             }
+            Console.WriteLine(await exports.DelayedAsync(8));
 
             var pending = exports.NeverAsync();
             exports.Dispose();
@@ -453,9 +471,13 @@ public sealed class GeneratedFacadePhaseThreeTests
                 "1",
                 "True",
                 "JsInvocationException",
-                "True",
+                "entry:throwSync",
+                "Error:sync boom",
+                "3",
+                "guarded:getter boom",
                 "True",
                 "1",
+                "10",
                 "20",
                 "25",
                 "child",
@@ -495,8 +517,13 @@ public sealed class GeneratedFacadePhaseThreeTests
                 "3,4",
                 "JsErrorException",
                 "True",
+                "entry:rejectError",
+                "Error:reject error",
                 "JsErrorException",
                 "True",
+                "entry:rejectValue",
+                "bad-value",
+                "10",
                 "pending-disposed",
                 "graph-disposed"
             ],
@@ -711,6 +738,10 @@ public sealed class GeneratedFacadePhaseThreeTests
           values: [1, , 3],
           get doubled() { return this.value * 2; },
           set doubled(value) { this.value = value / 2; },
+          get guarded() {
+            if (this.value === 1) throw new Error("getter boom");
+            return this.value;
+          },
           read() { return this.value; },
           ["computed-name"]: "computed"
         };
