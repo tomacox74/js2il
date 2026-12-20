@@ -334,6 +334,31 @@ public sealed class GeneratedFacadePrimitiveExportTests
     }
 
     [Fact]
+    public void BinaryExpressions_ModuleExportsUseStableConstantsButCallableParametersCanShadowThem()
+    {
+        using var harness = new GeneratedAssemblyConsumerHarness(
+            """
+            const x = 6;
+            export const doubled = x * 2;
+            export default x * 3;
+            export function add(x, y) { return x + y; }
+            """,
+            "ConstantBinaryConsumer");
+
+        var result = harness.Build(
+            """
+            using var exports = ConstantBinaryConsumer.Import();
+            var contract = typeof(ConstantBinaryConsumer.Scripts.entry.IExports);
+            Console.WriteLine(contract.GetProperty("Doubled")!.PropertyType);
+            Console.WriteLine(contract.GetProperty("Default")!.PropertyType);
+            Console.WriteLine($"{exports.Doubled}|{exports.Default}|{exports.Add("inner=", 5)}");
+            """,
+            run: true);
+
+        AssertConsumerOutput(result, "System.Double", "System.Double", "12|18|inner=5");
+    }
+
+    [Fact]
     public void NumberEdgeValues_NaNInfinitiesAndSignedZeros_PreserveSemanticsOnTypedAndObjectPaths()
     {
         using var harness = new GeneratedAssemblyConsumerHarness(

@@ -460,7 +460,8 @@ internal sealed class ModuleExportsContractEmitter
                     topLevel,
                     classFields: null,
                     instanceInterfacesByClassName,
-                    ensureClassInstanceInterface: null);
+                    ensureClassInstanceInterface: null,
+                    moduleScope: symbolTable?.Root);
                 valueType = inferredDirectType.Handle.HasValue
                     || inferredDirectType.OpenGenericTypeRef.HasValue
                     ? inferredDirectType
@@ -628,7 +629,8 @@ internal sealed class ModuleExportsContractEmitter
                 memberTopLevel,
                 classFields: null,
                 instanceInterfacesByClassName,
-                ensureClassInstanceInterface: null);
+                ensureClassInstanceInterface: null,
+                moduleScope: memberSymbolTable?.Root);
             TypeOrHandle clrType;
             if (inferredType.Handle.HasValue || inferredType.OpenGenericTypeRef.HasValue)
             {
@@ -3385,7 +3387,8 @@ internal sealed class ModuleExportsContractEmitter
         TopLevelIndex? topLevelIndex,
         Dictionary<string, Type>? classFields,
         Dictionary<string, TypeDefinitionHandle>? instanceInterfacesByClassName,
-        Func<string, TypeDefinitionHandle>? ensureClassInstanceInterface)
+        Func<string, TypeDefinitionHandle>? ensureClassInstanceInterface,
+        Jroc.SymbolTables.Scope? moduleScope = null)
     {
         switch (expr)
         {
@@ -3520,7 +3523,7 @@ internal sealed class ModuleExportsContractEmitter
                 return TypeOrHandle.FromClr(typeof(object));
 
             case Literal or UnaryExpression or BinaryExpression:
-                return TypeOrHandle.FromClr(InferScalarExpressionType(expr) ?? typeof(object));
+                return TypeOrHandle.FromClr(InferScalarExpressionType(expr, moduleScope) ?? typeof(object));
 
             case Identifier id
                 when topLevelIndex != null
@@ -3562,7 +3565,8 @@ internal sealed class ModuleExportsContractEmitter
                         topLevelIndex,
                         classFields,
                         instanceInterfacesByClassName,
-                        ensureClassInstanceInterface);
+                        ensureClassInstanceInterface,
+                        moduleScope);
                 }
                 if (TryGetBuiltinProjectionInterface(
                         id.Name,
@@ -3594,12 +3598,16 @@ internal sealed class ModuleExportsContractEmitter
         }
     }
 
-    // Infer from syntax only here. An identifier in a callable can shadow a top-level binding;
-    // binding-aware inference, when available, is supplied separately by the symbol table.
-    private static Type? InferScalarExpressionType(Node? expression)
+    // Only module-level export expressions supply moduleScope; callable locals may shadow it.
+    private static Type? InferScalarExpressionType(Node? expression, Jroc.SymbolTables.Scope? moduleScope)
     {
         switch (expression)
         {
+            case Identifier identifier
+                when moduleScope?.Bindings.TryGetValue(identifier.Name, out var binding) == true
+                    && binding is { Kind: BindingKind.Const, IsStableType: true, ClrType: not null }:
+                return MapClrType(binding.ClrType);
+
             case UnaryExpression { Operator: Operator.LogicalNot }:
                 return typeof(bool);
 
@@ -3623,8 +3631,8 @@ internal sealed class ModuleExportsContractEmitter
                     or Operator.Remainder or Operator.Exponentiation or Operator.BitwiseAnd or Operator.BitwiseOr
                     or Operator.BitwiseXor or Operator.LeftShift or Operator.RightShift
             } binary:
-                var left = InferScalarExpressionType(binary.Left);
-                var right = InferScalarExpressionType(binary.Right);
+                var left = InferScalarExpressionType(binary.Left, moduleScope);
+                var right = InferScalarExpressionType(binary.Right, moduleScope);
                 if (binary.Operator == Operator.Addition && (left == typeof(string) || right == typeof(string)))
                 {
                     return typeof(string);
