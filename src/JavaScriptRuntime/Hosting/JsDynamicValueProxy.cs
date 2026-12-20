@@ -53,7 +53,8 @@ internal sealed class JsDynamicValueProxy : DynamicObject
             || value is int
             || value is uint
             || value is long
-            || value is ulong)
+            || value is ulong
+            || value is System.Numerics.BigInteger)
         {
             return value;
         }

@@ -211,7 +211,7 @@ internal class JsHandleProxy : DispatchProxy
                     runtime,
                     target,
                     methodName,
-                    args ?? Array.Empty<object?>());
+                    UnpackParamsArray(targetMethod, args));
                 return JsReturnConverter.ConvertReturn(
                     runtime,
                     result,
@@ -630,9 +630,7 @@ internal class JsHandleProxy : DispatchProxy
                 return true;
 
             case "Push":
-                var values = UnpackParamsArray(targetMethod, args)
-                    .Select(runtime.NormalizeHostValue)
-                    .ToArray();
+                var values = UnpackParamsArray(targetMethod, args);
                 var push = JavaScriptRuntime.ObjectRuntime.GetProperty(target, "push");
                 result = JsReturnConverter.ConvertReturn(
                     runtime,

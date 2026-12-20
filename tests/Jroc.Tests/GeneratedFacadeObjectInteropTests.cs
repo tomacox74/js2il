@@ -138,6 +138,33 @@ public sealed class GeneratedFacadeObjectInteropTests
             "true:3:one:updated:three");
     }
 
+    [Fact]
+    public void ArrayPush_RepeatedHostDictionaryArgumentsShareOneJavaScriptObject()
+    {
+        using var harness = new GeneratedAssemblyConsumerHarness(
+            """
+            const items = [];
+            function describe() {
+              return `${items[0] === items[1]}:${items[0] !== items[2]}:${items[0].count === 5}`;
+            }
+            module.exports = { items, describe };
+            """,
+            "PushOptionsConsumer");
+
+        var result = harness.Build(
+            """
+            using var exports = PushOptionsConsumer.Import();
+            using var items = exports.Items;
+            var shared = new Dictionary<string, object?> { ["count"] = 5L };
+            var distinct = new Dictionary<string, object?> { ["count"] = 5L };
+            Console.WriteLine(items.Push(shared, shared, distinct));
+            Console.WriteLine(exports.Describe());
+            """,
+            run: true);
+
+        AssertConsumerOutput(result, "3", "true:true:true");
+    }
+
     private static void AssertConsumerOutput(GeneratedAssemblyConsumerResult result, params string[] expected)
     {
         Assert.True(result.BuildExitCode == 0, result.BuildDiagnostics);

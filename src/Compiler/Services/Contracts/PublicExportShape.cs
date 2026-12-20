@@ -676,7 +676,7 @@ internal static class PublicExportShapeAnalyzer
     private static Acornima.Ast.Program GetContractAst(ModuleDefinition module)
         => module.ContractAst ?? module.Ast;
 
-    private static Type? InferLiteralClrType(Node? node)
+    internal static Type? InferLiteralClrType(Node? node)
     {
         return node switch
         {
@@ -684,6 +684,11 @@ internal static class PublicExportShapeAnalyzer
             Literal { Value: bool } => typeof(bool),
             Literal { Value: int or long or float or double or decimal } => typeof(double),
             Literal { Value: System.Numerics.BigInteger } => typeof(System.Numerics.BigInteger),
+            UnaryExpression
+            {
+                Operator: Operator.UnaryNegation,
+                Argument: Literal { Value: System.Numerics.BigInteger }
+            } => typeof(System.Numerics.BigInteger),
             _ => null
         };
     }

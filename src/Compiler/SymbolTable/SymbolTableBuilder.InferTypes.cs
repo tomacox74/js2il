@@ -2620,6 +2620,7 @@ public partial class SymbolTableBuilder
                         case Operator.BitwiseXor:
                         case Operator.LeftShift:
                         case Operator.RightShift:
+                            return InferSignedBitwiseResultType(leftType, rightType);
                         case Operator.UnsignedRightShift:
                             return typeof(double);
                     }
@@ -3188,6 +3189,9 @@ public partial class SymbolTableBuilder
                     case Operator.BitwiseXor:
                     case Operator.LeftShift:
                     case Operator.RightShift:
+                        return InferSignedBitwiseResultType(
+                            InferExpressionClrType(binExpr.Left, scope, proposedTypes),
+                            InferExpressionClrType(binExpr.Right, scope, proposedTypes));
                     case Operator.UnsignedRightShift:
                         return typeof(double);
                 }
@@ -3250,5 +3254,15 @@ public partial class SymbolTableBuilder
         }
 
         return null;
+    }
+
+    private static Type? InferSignedBitwiseResultType(Type? left, Type? right)
+    {
+        // One proven Number-like operand rules out a BigInt result: mixing Number
+        // and BigInt throws rather than returning a value.
+        static bool IsNumberLike(Type? type)
+            => type == typeof(double) || type == typeof(bool) || type == typeof(JavaScriptRuntime.JsNull);
+
+        return IsNumberLike(left) || IsNumberLike(right) ? typeof(double) : null;
     }
 }

@@ -6,7 +6,15 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
 
 ## Unreleased
 
-_Nothing yet._
+- **Breaking (generated C# facades):** Binary expressions can now generate
+  `object` or `BigInteger` instead of `double` when the result is not guaranteed
+  to be a JavaScript `number`. Async return types can change accordingly (for
+  example, `Task<double>` to `Task<object>`). Update callers to use the new
+  signature or pattern-match an `object` result.
+- interop: unpack arguments for generated object and instance methods with
+  default, rest, or destructured parameters; normalize nested dictionary
+  options; and preserve `BigInteger` and polymorphic binary results across
+  generated C# facades (#2526, #2527, #2528, #2529).
 
 ## v0.12.41 - 2026-12-02
 
