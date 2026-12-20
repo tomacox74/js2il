@@ -278,15 +278,25 @@ public sealed class GeneratedFacadePhaseTwoTests
                 catch (Exception exception)
                 {
                     Console.WriteLine(exception.GetType().Name);
-                    Console.WriteLine(exception.InnerException?.Message?.Contains("load boom") == true);
+                    Console.WriteLine(exception.GetType().GetProperty("ModuleId")?.GetValue(exception));
+                    var cause = exception.InnerException;
+                    Console.WriteLine(cause?.GetType().GetProperty("JsMessage")?.GetValue(cause));
                 }
             }
+
+            using var recovered = ImportLifecycleAssembly.Import();
+            Console.WriteLine(recovered.Count());
             """,
             run: true);
 
         AssertConsumerSucceeded(result);
         Assert.Equal(
-            ["1", "1", "disposed", "ok", "after-pending", "JsModuleLoadException", "True", "JsModuleLoadException", "True"],
+            [
+                "1", "1", "disposed", "ok", "after-pending",
+                "JsModuleLoadException", "failure", "load boom",
+                "JsModuleLoadException", "failure", "load boom",
+                "1"
+            ],
             OutputLines(result.RunStandardOutput));
     }
 
