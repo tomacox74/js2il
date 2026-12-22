@@ -42,6 +42,22 @@ permissions. Failed or cancelled validation blocks publication; manually
 retrying a release tag does not bypass the gate. Read-only validation jobs do
 not inherit publication secrets or identity-token permissions.
 
+### Source Link symbols
+
+`Jroc.Core` and `Jroc.Runtime` embed portable PDBs in their `lib/net10.0`
+assemblies. `Jroc.SDK` embeds them in its `tasks/net10.0` task assembly and
+bundles the same symbol-bearing compiler and runtime assemblies there. The
+`jroc` tool still ships `Jroc.pdb` next to `Jroc.dll` and carries embedded
+symbols in its bundled compiler and runtime.
+
+`Pack_CoordinatedPackages_ShipMatchingSourceLinkSymbols` checks the library,
+task, and tool layouts, the PE/portable PDB identity, and Source Link mappings
+to the checkout commit. The SDK 11 gate runs this check on the exact candidate
+packages passed to publication. No separate `.snupkg` is produced or pushed:
+package hashes already cover the symbols, and publication retries still use
+the validated `.nupkg` files with `--skip-duplicate`. This policy is unrelated
+to `EmitPdb` / `--pdb` for assemblies generated from JavaScript.
+
 ### `Jroc.Core` restore/consumption coverage
 
 `tests\Jroc.Tests\JrocSdkPackageTests.cs` covers the referenceable compiler package with:
@@ -101,6 +117,26 @@ These workflows:
 Each hosted sample restores `Jroc.SDK` at the tagged version and receives
 `Jroc.Runtime` transitively, so release smoke validates the actual end-user
 NuGet flow rather than a source-only shortcut.
+
+For the first release with embedded symbols, verify debugger retrieval in
+Visual Studio on Windows using the exact version from NuGet.org, not a local
+feed or source build:
+
+1. Use a fresh project or machine without cached source files for JROC. In
+   **Tools > Options > Debugging > General**, enable Source Link support and
+   turn off Just My Code. No symbol server is needed for the embedded PDBs.
+2. Debug a consumer referencing the released `Jroc.Core` and `Jroc.Runtime`.
+   In **Debug > Windows > Modules**, confirm that `Jroc.Compiler.dll` and
+   `JavaScriptRuntime.dll` loaded symbols. Step into
+   `JrocInMemoryCompiler` and `JsEngine` and confirm Visual Studio downloads
+   the original source without a source mismatch warning.
+3. Attach to the MSBuild process building a fresh `Jroc.SDK` consumer with a
+   `JrocCompile` item. Confirm the loaded `Jroc.SDK.dll` comes from
+   `tasks/net10.0` in the restored package, that symbols load, and that
+   Visual Studio opens `JrocCompileTask.cs` at a breakpoint.
+4. Record the NuGet version, release SHA, module paths, and debugger result
+   for each assembly. The pre-publish checks do not substitute for this smoke
+   test against the published packages.
 
 ## Umbrella issue `#439` completion audit
 

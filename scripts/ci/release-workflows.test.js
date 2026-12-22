@@ -59,6 +59,7 @@ test('SDK 11 candidate preserves exact-source producer artifacts across consumer
   assert.equal(sdk.env.JROC_SDK_TEST_PACKAGE_VERSION, '${{ needs.package.outputs.package_version }}');
   assert.equal(sdk.env.JROC_SDK_TEST_SOURCE_SHA, '${{ needs.package.outputs.source_sha }}');
   assert.match(sdk.run, /FullyQualifiedName=Jroc.Tests.JrocSdkPackageTests.Build_ExtractedBasicSample_WithLocalJrocSdkPackage_CompilesAndRuns/);
+  assert.match(sdk.run, /FullyQualifiedName=Jroc.Tests.JrocSdkPackageTests.Pack_CoordinatedPackages_ShipMatchingSourceLinkSymbols/);
   const pin = spawnSync('git', ['show', 'HEAD:global.json'], { cwd: root, encoding: 'utf8' });
   assert.equal(pin.status, 0, pin.stderr);
   assert.equal(JSON.parse(pin.stdout).sdk.version, '10.0.100');
@@ -132,6 +133,7 @@ test('publication requires successful exact-commit OS validation without credent
   assert(publish.steps.findIndex(step => step.uses === 'NuGet/login@v1') > verification);
   assert(!publish.steps.some(step => /dotnet (build|pack)\b/.test(step.run || '')));
   assert.match(publish.steps.at(-1).run, /Join-Path 'candidate\/feed'/);
+  assert.match(publish.steps.at(-1).run, /dotnet nuget push[^\n]*"\$pkgPath" --skip-duplicate/);
   assert(ci.jobs.test.steps.find(step => step.uses?.startsWith('actions/upload-artifact@')).with.name.includes('matrix.os'));
 });
 
