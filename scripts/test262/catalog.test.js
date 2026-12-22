@@ -202,6 +202,7 @@ c.bridge = lambda request, timeout=None: [{
     "path": "test/built-ins/A/name.js", "sha256": "hash",
     "variants": ["default"], "state": "runnable", "reasons": []
 }]
+c.refresh_registrations = lambda db: None
 args = SimpleNamespace(root=str(source_root), expand=False, jroc=str(jroc), timeout=1, compile_timeout=1)
 c.initialize(db, args)
 first = c.current(db)
@@ -244,6 +245,7 @@ def fake_command(*args):
     raise AssertionError(args)
 c.command = fake_command
 c.bridge = lambda request, timeout=None: []
+c.refresh_registrations = lambda db: None
 args = SimpleNamespace(root=str(source_root), expand=False, jroc=str(jroc), timeout=1, compile_timeout=1)
 cases = [
     (None, "missing"),
@@ -340,11 +342,13 @@ suite = root / "native/built-ins/A"
 (suite / "JavaScript/name.js").write_text("ok")
 (suite / "JavaScript/nested/legacy.js").write_text("ok")
 (suite / "ExecutionTests.cs").write_text('''
-ExecutionTestFromFile("name");
-ExecutionTest("nested/legacy");
-CompilationFailureTest("name");
-// ExecutionTest("not-registered");
-ExecutionTest("missing");
+class ExecutionTests {
+    [Fact] Task Canonical() => ExecutionTestFromFile("name");
+    [Fact] Task Verbatim() => ExecutionTest(@"nested\\\\legacy");
+    [Fact] Task Negative() => CompilationFailureTest("name", "error");
+    // [Fact] Task Commented() => ExecutionTest("not-registered");
+    [Fact] Task Missing() => ExecutionTest("missing");
+}
 ''')
 registered, warnings = c.registration_inventory(root / "native")
 assert set(registered) == {"test/built-ins/A/name.js", "test/built-ins/A/nested/legacy.js"}

@@ -1,5 +1,6 @@
 """Trusted coordinator operations; fixture execution lives in worker.py."""
 import argparse
+from contextlib import closing
 from datetime import datetime, timezone
 import json
 import os
@@ -7,7 +8,8 @@ from pathlib import Path
 import subprocess
 import sys
 from .client import bytea, canonical, fixture_environment, identity, sha
-from .inventory import normalize_fixture, register, registrations, REPO
+from .inventory import normalize_fixture, register, registration_records, registrations, REPO
+from .. import nativeRegistrations
 from .importer import provenance, start_run
 from .diagnostics import stage
 
@@ -66,10 +68,16 @@ def prepare_inventory(client, args):
         inventory = catalog.bridge({'command':'inventory','root':str(root)})
         pin = json.loads((REPO/'tests/test262/test262.pin.json').read_text())['upstream']
         normalized = [normalize_fixture(row,root) for row in inventory]
+        tree = nativeRegistrations.pinned_tree(root, pin['commit'])
+        native, errors = nativeRegistrations.inventory(REPO / nativeRegistrations.NATIVE_ROOT, tree,
+                                                       nativeRegistrations.load_exceptions(REPO))
+        if errors:
+            raise ValueError('\n'.join(errors))
     with stage('prepare.corpus'):
         corpus, ids = register(client,args.repository,pin,normalized,reuse_sealed=True)
     with stage('prepare.registrations'):
-        snapshot = registrations(client,args.repository,source,ids)
+        records = registration_records(native, root, tree, corpus, ids, {row['path']: row['sha256'] for row in normalized})
+        snapshot = registrations(client,args.repository,source,records)
     from .execution_identity import execution_identity
     doc=execution_identity(args,corpus,bundled=bool(getattr(args,'managed_worker',None)))
     capabilities=doc['capabilities']
@@ -373,22 +381,20 @@ def generate_from_view(client,args,context,batch_id):
     cache=Path(args.cache)
     if cache.exists():
         raise ValueError('Generation cache must be new; never restore downstream authority')
-    db=nativePorting.connect(cache)
     pin=context['identity']['upstream']['commit']
-    nativePorting.create_run(db,argparse.Namespace(run_id=context['run'],batch_id=batch_id,trigger_revision=context['revision'],base_revision=context['revision'],pin=pin,
-                              candidate_limit=500,accepted_limit=500,variant_limit=2000,time_limit=86400))
     doc=context['identity']; compiler=sha(doc['binaries']); harness=sha(doc['harness']); environment=sha(doc['environment_identity'])
-    db.execute('INSERT INTO active_provenance VALUES(?,?,?,?,0)',(context['run'],compiler,harness,environment))
-    for f in fixtures:
-        evidence=list(client.read('batch_evidence',{'batch_id':batch_id,'fixture_id':f['fixture_id']}))
-        db.execute('INSERT INTO candidates VALUES(?,?,?,?,?,?,?,?,?,0)',(context['run'],f['upstream_path'],f['content_sha256'][2:],canonical(sorted(e['variant'] for e in evidence)),
-                   'central sealed evidence','native',context['provenance'],sha(doc['capabilities']),'accepted'))
-        for e in evidence:
-            o=client.one('observations',observation_id=e['observation_id'])
-            db.execute('''INSERT INTO attempts(run_id,path,variant,fixture_sha256,pin,compiler_identity,harness_identity,environment_identity,phase,diagnostic,outcome,failure_class,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                       (context['run'],f['upstream_path'],e['variant'],f['content_sha256'][2:],pin,compiler,harness,environment,o['phase'],o['diagnostic_summary'],o['outcome'],o['failure_class'],datetime.fromisoformat(o['started_at']).timestamp(),datetime.fromisoformat(o['finished_at']).timestamp()))
-    db.commit()
-    result=nativePorting.generate_batch(db,argparse.Namespace(run_id=context['run'],upstream=args.root,destination=str(REPO),output=args.output))
-    db.close()
-    return result
+    with closing(nativePorting.connect(cache)) as db:
+        nativePorting.create_run(db,argparse.Namespace(run_id=context['run'],batch_id=batch_id,trigger_revision=context['revision'],base_revision=context['revision'],pin=pin,
+                                  candidate_limit=500,accepted_limit=500,variant_limit=2000,time_limit=86400))
+        db.execute('INSERT INTO active_provenance VALUES(?,?,?,?,0)',(context['run'],compiler,harness,environment))
+        for f in fixtures:
+            evidence=list(client.read('batch_evidence',{'batch_id':batch_id,'fixture_id':f['fixture_id']}))
+            db.execute('INSERT INTO candidates VALUES(?,?,?,?,?,?,?,?,?,0)',(context['run'],f['upstream_path'],f['content_sha256'][2:],canonical(sorted(e['variant'] for e in evidence)),
+                       'central sealed evidence','native',context['provenance'],sha(doc['capabilities']),'accepted'))
+            for e in evidence:
+                o=client.one('observations',observation_id=e['observation_id'])
+                db.execute('''INSERT INTO attempts(run_id,path,variant,fixture_sha256,pin,compiler_identity,harness_identity,environment_identity,phase,diagnostic,outcome,failure_class,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                           (context['run'],f['upstream_path'],e['variant'],f['content_sha256'][2:],pin,compiler,harness,environment,o['phase'],o['diagnostic_summary'],o['outcome'],o['failure_class'],datetime.fromisoformat(o['started_at']).timestamp(),datetime.fromisoformat(o['finished_at']).timestamp()))
+        db.commit()
+        return nativePorting.generate_batch(db,argparse.Namespace(run_id=context['run'],upstream=args.root,destination=str(REPO),output=args.output))
 

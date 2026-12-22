@@ -25,7 +25,37 @@ on:
       - "CHANGELOG.md"
 
 jobs:
+  test262-registrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.ref || github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '24'
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.x
+    - name: Reconcile native Test262 registrations
+      run: |
+        TEST262_ROOT="$(node scripts/test262/bootstrap.js --print-root)"
+        git -C "$TEST262_ROOT" sparse-checkout add /test/
+        MANIFEST="$RUNNER_TEMP/native-registrations.json"
+        dotnet run --project scripts/test262/NativeRegistrationManifest -- tests/Jroc.Test262.Tests "$MANIFEST"
+        python -B scripts/test262/nativeRegistrations.py --upstream "$TEST262_ROOT" --manifest "$MANIFEST"
+        TEST262_REGISTRATION_ROOT="$TEST262_ROOT" TEST262_REGISTRATION_MANIFEST="$MANIFEST" \
+          python -B -m unittest discover -s tests/test262/central -p test_native_registrations.py -v
+
   test:
+    needs: test262-registrations
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
@@ -147,12 +177,13 @@ jobs:
   # Aggregate gate so branch protection can keep requiring a single "build" check.
   build:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test262-registrations, test]
     if: always()
     steps:
-    - name: Verify test matrix results
+    - name: Verify native registration and test matrix results
       run: |
-        if [ "${{ needs.test.result }}" != "success" ]; then
+        if [ "${{ needs.test262-registrations.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ]; then
+          echo "Native registration result: ${{ needs.test262-registrations.result }}"
           echo "Test matrix result: ${{ needs.test.result }}"
           exit 1
         fi

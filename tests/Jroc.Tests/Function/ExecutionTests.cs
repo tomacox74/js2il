@@ -39,6 +39,21 @@ namespace Jroc.Tests.Function
         public Task Function_GlobalFunctionWithParameter() { var testName = nameof(Function_GlobalFunctionWithParameter); return ExecutionTest(testName); }
 
         [Fact]
+        public void Function_BitwiseInitializerReadsRedeclaredParameter()
+        {
+            var result = InMemoryTestCompiler.CompileAndExecute(
+                nameof(Function_BitwiseInitializerReadsRedeclaredParameter), "Function", _ => ("""
+                "use strict";
+                function update(value) {
+                    var value = 16 | (value & 7);
+                    return value;
+                }
+                console.log(update(11));
+                """, null));
+            Assert.Equal($"19{Environment.NewLine}", result.Output);
+        }
+
+        [Fact]
         public Task Function_HelloWorld() { var testName = nameof(Function_HelloWorld); return ExecutionTest(testName); }
 
         [Fact]

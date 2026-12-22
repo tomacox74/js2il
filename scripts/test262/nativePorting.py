@@ -15,6 +15,11 @@ import sys
 import time
 from typing import Any
 
+if __package__:
+    from . import nativeRegistrations
+else:
+    import nativeRegistrations
+
 SCHEMA_VERSION = "4"
 COMPATIBLE_SCHEMA_VERSIONS = {"3", SCHEMA_VERSION}
 OUTCOMES = {"pass", "fail", "deferred", "unsupported", "infrastructure-error", "incomplete"}
@@ -1238,19 +1243,20 @@ def coverage_labels(paths: list[str]) -> dict[tuple[str | None, str], int]:
     return labels
 
 
-def update_coverage_docs(root: Path, accepted: list[str], batch_id: str) -> list[str]:
+def coverage_updates(root: Path, accepted: list[str], batch_id: str) -> dict[Path, str]:
     conformance = root / "docs/ECMA262/Test262Conformance.md"
     text = conformance.read_text(encoding="utf-8")
     for (section, label), increment in coverage_labels(accepted).items():
         text = update_table_row(text, label, increment, section)
-    conformance.write_text(text, encoding="utf-8")
 
     index = root / "docs/ECMA262/Index.md"
     index_text = index.read_text(encoding="utf-8")
     summary_pattern = re.compile(
         r"\| Verified passing \| (?P<passed>[\d,]+) \| \*\*(?P<percent>[\d.]+)%\*\* \|\n"
-        r"\| Explicitly excluded due to known unsupported behavior \| (?P<excluded>[\d,]+) \| (?P<excluded_percent>[\d.]+)% \|\n"
-        r"\| Not yet verified \| (?P<unverified>[\d,]+) \| (?P<unverified_percent>[\d.]+)% \|\n"
+        r"\| (?P<excluded_label>Known unsupported|Explicitly excluded due to known unsupported behavior) \| "
+        r"(?P<excluded>[\d,]+) \| (?P<excluded_percent>[\d.]+)% \|\n"
+        r"\| (?P<unverified_label>No published result|Not yet verified) \| "
+        r"(?P<unverified>[\d,]+) \| (?P<unverified_percent>[\d.]+)% \|\n"
         r"\| \*\*Total applicable ECMA-262 tests\*\* \| \*\*(?P<total>[\d,]+)\*\* \| \*\*100.00%\*\* \|"
     )
     match = summary_pattern.search(index_text)
@@ -1261,17 +1267,16 @@ def update_coverage_docs(root: Path, accepted: list[str], batch_id: str) -> list
     excluded = int(match.group("excluded").replace(",", ""))
     unverified = int(match.group("unverified").replace(",", "")) - accepted_count
     total = int(match.group("total").replace(",", ""))
+    if unverified < 0 or passed + excluded + unverified != total:
+        raise ValueError("ECMA-262 index coverage would become inconsistent")
     replacement = (
         f"| Verified passing | {passed:,} | **{passed / total * 100:.2f}%** |\n"
-        f"| Explicitly excluded due to known unsupported behavior | {excluded:,} | "
+        f"| {match['excluded_label']} | {excluded:,} | "
         f"{excluded / total * 100:.2f}% |\n"
-        f"| Not yet verified | {unverified:,} | {unverified / total * 100:.2f}% |\n"
+        f"| {match['unverified_label']} | {unverified:,} | {unverified / total * 100:.2f}% |\n"
         f"| **Total applicable ECMA-262 tests** | **{total:,}** | **100.00%** |"
     )
-    index.write_text(
-        index_text[: match.start()] + replacement + index_text[match.end() :],
-        encoding="utf-8",
-    )
+    updates = {conformance: text, index: index_text[: match.start()] + replacement + index_text[match.end():]}
 
     changelog = root / "CHANGELOG.md"
     changelog_text = changelog.read_text(encoding="utf-8")
@@ -1281,15 +1286,10 @@ def update_coverage_docs(root: Path, accepted: list[str], batch_id: str) -> list
             f"- test262: verify {accepted_count} additional pinned fixtures "
             f"from native batch `{batch_id}`.\n"
         )
-        changelog_text = changelog_text.replace(
+        updates[changelog] = changelog_text.replace(
             "## Unreleased\n\n", "## Unreleased\n\n" + insertion, 1
         )
-        changelog.write_text(changelog_text, encoding="utf-8")
-    return [
-        "CHANGELOG.md",
-        "docs/ECMA262/Index.md",
-        "docs/ECMA262/Test262Conformance.md",
-    ]
+    return updates
 
 
 def fixture_dependencies(upstream: Path, relative: str) -> list[str]:
@@ -1337,8 +1337,24 @@ def generate_batch(db: sqlite3.Connection, args: argparse.Namespace) -> dict[str
             raise ValueError(f"Accepted fixture is outside supported areas: {relative}")
     upstream = Path(args.upstream).resolve()
     root = Path(args.destination).resolve()
-    test_root = root / "tests/Jroc.Test262.Tests"
-    copied: list[str] = []
+    test_root = root / nativeRegistrations.NATIVE_ROOT
+    tree = None
+    if (root / nativeRegistrations.PIN).is_file():
+        pin = json.loads((root / nativeRegistrations.PIN).read_text())["upstream"]["commit"]
+        if pin != run["pin"]:
+            raise ValueError(f"Batch pin {run['pin']} differs from repository pin {pin}")
+        tree = nativeRegistrations.pinned_tree(upstream, pin)
+    registrations, errors = nativeRegistrations.inventory(test_root, tree, nativeRegistrations.load_exceptions(root))
+    if errors:
+        raise ValueError("\n".join(errors))
+    existing = {}
+    for row in registrations:
+        existing.setdefault(row.upstream_path, []).append(row)
+
+    already_registered: list[str] = []
+    accepted: list[str] = []
+    fixture_writes: dict[Path, bytes] = {}
+    text_writes: dict[Path, str] = {}
     grouped: dict[Path, list[tuple[str, bool]]] = {}
     method_names: dict[Path, set[str]] = {}
     for relative in summary["accepted"]:
@@ -1349,24 +1365,32 @@ def generate_batch(db: sqlite3.Connection, args: argparse.Namespace) -> dict[str
             "SELECT sha256 FROM candidates WHERE run_id=? AND path=?",
             (args.run_id, relative),
         ).fetchone()
-        if file_sha256(source) != candidate["sha256"]:
+        data = source.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        if candidate is None or digest != candidate["sha256"] or (
+            tree is not None and nativeRegistrations.git_blob(data) != tree.get(relative)
+        ):
             raise ValueError(f"Fixture hash changed: {relative}")
+        if relative in existing:
+            for row in existing[relative]:
+                if row.sha256 != digest:
+                    raise ValueError(f"existing-registration-conflict: {row.location} "
+                                     f"(native SHA256 {row.sha256}, accepted SHA256 {digest})")
+            already_registered.append(relative)
+            continue
         test_path = Path(relative).relative_to("test")
         target = test_root / test_path.parent / "JavaScript" / test_path.name
         if target.exists():
             raise ValueError(f"Fixture is already registered or copied: {relative}")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
-        copied.append(str(target.relative_to(root)))
+        fixture_writes[target] = data
+        accepted.append(relative)
         for dependency in fixture_dependencies(upstream, relative):
             dependency_path = Path(dependency).relative_to("test")
             dependency_target = (
                 test_root / dependency_path.parent / "JavaScript" / dependency_path.name
             )
-            if not dependency_target.exists():
-                dependency_target.parent.mkdir(parents=True, exist_ok=True)
-                dependency_target.write_bytes((upstream / dependency).read_bytes())
-                copied.append(str(dependency_target.relative_to(root)))
+            if not dependency_target.exists() and dependency_target not in fixture_writes:
+                fixture_writes[dependency_target] = (upstream / dependency).read_bytes()
         method = safe_identifier(test_path.stem)
         names = method_names.setdefault(test_path.parent, set())
         if method in names:
@@ -1407,19 +1431,26 @@ def generate_batch(db: sqlite3.Connection, args: argparse.Namespace) -> dict[str
             )
             lines.append("")
         lines.append("}")
-        cs.parent.mkdir(parents=True, exist_ok=True)
-        cs.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        copied.append(str(cs.relative_to(root)))
+        text_writes[cs] = "\n".join(lines) + "\n"
 
-    copied.extend(update_coverage_docs(root, summary["accepted"], run["batch_id"]))
+    if accepted:
+        text_writes.update(coverage_updates(root, accepted, run["batch_id"]))
+    for path, data in fixture_writes.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    for path, text in text_writes.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    copied = sorted(str(path.relative_to(root)) for path in (*fixture_writes, *text_writes))
     result = {
         "run_id": args.run_id,
         "batch_id": run["batch_id"],
-        "accepted": summary["accepted"],
-        "copied": sorted(copied),
+        "accepted": accepted,
+        "already_registered": already_registered,
+        "copied": copied,
         "source_fidelity": True,
         "file_hashes": {
-            path: file_sha256(root / path) for path in sorted(copied)
+            path: file_sha256(root / path) for path in copied
         },
     }
     if args.output:

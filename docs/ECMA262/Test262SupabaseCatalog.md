@@ -1231,6 +1231,65 @@ with a streamed NDJSON export. Full production activation,
 artifact history parity, a live reporter connection, an S3 retention configuration and a
 restore drill must be recorded on #2230 with actual evidence before closing it.
 
+### Native registration invariant (#2535)
+
+The required `.NET` `build` check depends on a credential-free registration job before
+the test matrix. It runs on native-test-only PRs as well as changes to the inventory,
+generator, pin, or alias policy. It does not run fixture code or contact Supabase. To
+reproduce, materialize the public upstream checkout once, then run the last two
+commands offline:
+
+```bash
+TEST262_ROOT="$(node scripts/test262/bootstrap.js --print-root)"
+git -C "$TEST262_ROOT" sparse-checkout add /test/
+dotnet run --project scripts/test262/NativeRegistrationManifest -- tests/Jroc.Test262.Tests /tmp/jroc-native-registrations.json
+python3 -B scripts/test262/nativeRegistrations.py --upstream "$TEST262_ROOT" --manifest /tmp/jroc-native-registrations.json
+```
+
+Roslyn discovers xUnit fixture calls independently of the catalogue scanner. Ordinary
+and verbatim C# literals resolve relative to the caller's `JavaScript` directory.
+Skipped facts are not active coverage; generated batch facts are checked like any
+other fact. Integration and harness smoke tests are separate from upstream ports.
+Uncalled JavaScript assets (including module dependencies) do not become registrations.
+New nonliteral or unclassified upstream-suite facts fail until their fixture mapping
+is explicit. Multiple callers of an existing identity still have separate source
+provenance, but only one upstream candidate is excluded.
+
+The inventory keeps the actual local path separate from the logical `test/...` path.
+The legacy assignment `destructuring` folder resolves to `dstr` only when the direct
+upstream path is absent. The pinned Git tree, not the working upstream checkout or a
+basename search, establishes which path and bytes are authoritative. Central snapshot
+projection also checks the corpus SHA-256 and the fixture ID derived from corpus ID
+and full upstream path. The checked-in `nativeRegistrationExceptions.tsv` locks
+pre-existing adaptations and local-only/legacy cases by path and digest.
+`native-adapted` rows remain source-registration facts, not byte-identical matches;
+nonidentical aliases and unmapped local-only cases get no upstream row. Do not regenerate the exception list
+to make CI green: review and document any intentional exception change.
+
+### Recovery of sealed batch `01ed210e-f463-51e7-81cc-c4483d7afbcb`
+
+This batch's 44 passing variant observations and 22 sealed acceptances are valid
+historical evidence from run `50743699241`. None is a new native registration at
+`8474dce359600476066d0ee580472749c207ff0e`. Keep the run, batch, observations,
+acceptance lineage, and old snapshot unchanged. Do not republish the batch,
+rerun production discovery for it, or change conformance counts.
+
+The offline `test_native_registrations.py` regression replays the 22 canonical
+identities against the pinned source with a disposable sealed-batch adapter.
+Run it with `TEST262_REGISTRATION_ROOT` and `TEST262_REGISTRATION_MANIFEST` set to
+the checkout and manifest above. Replaying with a fresh disposable cache must
+report all 22 in `already_registered`, no new accepted paths, no copied files,
+and unchanged `46,708 / 1,533 / 0 / 48,241` totals. A conflicting digest or
+impossible coverage transition stops generation before any patch is written.
+
+After merge, verify exact-SHA master CI and the ordinary registration-only refresh.
+Compare the new sealed snapshot and reporting target read-only: the 22 identities
+must have matching native digests and be excluded from native discovery. The
+refresh is idempotent for that validated SHA; it must not allocate new execution
+or publication work. If the normal refresh does not advance the snapshot, obtain
+operator approval before any explicit production refresh or remediation; do not
+edit the old snapshot or change the sealed batch.
+
 ## Historical import maintenance
 
 `test262-history-import.yml` has no cron or automatic import branch. Keep it and the
