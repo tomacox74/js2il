@@ -18,6 +18,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from central.client import fixture_environment
+import nativeRegistrations
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DB = REPO / "artifacts/test262/catalog.sqlite"
@@ -209,29 +210,25 @@ def current(db):
     return row[0]
 
 
-def registration_inventory(root):
-    """Resolve literal native registrations relative to their caller, not by basename."""
+def registration_inventory(root, tree=None, exceptions=None):
     registrations = {}
-    warnings = []
-    calls = re.compile(r'\b(?:ExecutionTestFromFile|ExecutionTest|CompilationFailureTest)\s*\(\s*"([^"]+)"')
-    for source in sorted(root.rglob("*.cs")):
-        if {"bin", "obj"}.intersection(source.relative_to(root).parts):
-            continue
-        text = source.read_text(encoding="utf-8-sig")
-        text = re.sub(r'/\*.*?\*/|//[^\n]*', '', text, flags=re.S)
-        for name in calls.findall(text):
-            name = name.replace("\\\\", "/")
-            fixture = source.parent / "JavaScript" / (name + ".js")
-            logical = "test/" + (source.parent.relative_to(root) / (name + ".js")).as_posix()
-            if fixture.is_file():
-                registrations.setdefault(logical, []).append(source.relative_to(root).as_posix())
-            else:
-                warnings.append(f"{source.relative_to(root)}: missing fixture {name}")
+    records, warnings = nativeRegistrations.inventory(root, tree, exceptions)
+    for record in records:
+        if record.kind != "local-only":
+            registrations.setdefault(record.upstream_path, []).append(record.caller)
     return registrations, warnings
 
 
 def refresh_registrations(db, root=REPO / "tests/Jroc.Test262.Tests"):
-    registrations, warnings = registration_inventory(root)
+    provenance = db.execute(
+        "SELECT document FROM provenance WHERE id=(SELECT value FROM settings WHERE key='current')"
+    ).fetchone()
+    upstream = db.execute("SELECT value FROM settings WHERE key='root'").fetchone()
+    tree = None
+    if upstream:
+        pin = json.loads(provenance[0])["upstream"]["commit"]
+        tree = nativeRegistrations.pinned_tree(Path(upstream[0]), pin)
+    registrations, warnings = registration_inventory(root, tree, nativeRegistrations.load_exceptions(REPO))
     db.execute("DELETE FROM registrations")
     db.executemany("INSERT INTO registrations VALUES(?,?)",
                    [(p, canonical(sorted(set(s)))) for p, s in sorted(registrations.items())])

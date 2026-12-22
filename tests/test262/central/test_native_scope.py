@@ -115,6 +115,7 @@ class NativeScopeTests(unittest.TestCase):
             stack.enter_context(patch.object(commands.catalog, 'bridge', return_value=inventory))
             stack.enter_context(patch.object(commands.catalog, 'hash_files', return_value={}))
             stack.enter_context(patch.object(commands.catalog, 'environment', return_value={'identity': {}}))
+            stack.enter_context(patch.object(commands.nativeRegistrations, 'pinned_tree', return_value={}))
             stack.enter_context(patch.object(commands.subprocess, 'check_output', return_value='{"includes":[]}'))
             result = commands.prepare(client, args)
         queued = next((a[-1] for op, a in client.calls if op == 'reconcile'),
