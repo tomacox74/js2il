@@ -32,6 +32,9 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/sdk11-package-validation.yml'
+      - 'src/Cli/Jroc.csproj'
+      - 'src/JavaScriptRuntime/JavaScriptRuntime.csproj'
+      - 'src/Jroc.Core/Jroc.Core.csproj'
       - 'src/Jroc.SDK/Jroc.SDK.csproj'
       - 'tests/Jroc.Tests/JrocSdkPackageTests.cs'
       - 'Directory.Packages.props'
@@ -197,7 +200,7 @@ jobs:
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
           bash "$RUNNER_TEMP/dotnet-install.sh" --channel 10.0 --install-dir "$RUNNER_TEMP/jroc-sdk10" --no-path
           bash "$RUNNER_TEMP/dotnet-install.sh" --channel 11.0 --install-dir "$RUNNER_TEMP/jroc-sdk11" --no-path
-      - name: Validate the exact candidate with the existing Basic sample harness
+      - name: Validate the exact candidate's symbols and Basic sample
         shell: bash
         env:
           JROC_SDK_TEST_DOTNET10: ${{ runner.temp }}/jroc-sdk10/dotnet
@@ -209,7 +212,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet test tests/Jroc.Tests/Jroc.Tests.csproj -c Release --nologo --verbosity minimal \
-            --filter 'FullyQualifiedName=Jroc.Tests.JrocSdkPackageTests.Build_ExtractedBasicSample_WithLocalJrocSdkPackage_CompilesAndRuns' \
+            --filter 'FullyQualifiedName=Jroc.Tests.JrocSdkPackageTests.Build_ExtractedBasicSample_WithLocalJrocSdkPackage_CompilesAndRuns|FullyQualifiedName=Jroc.Tests.JrocSdkPackageTests.Pack_CoordinatedPackages_ShipMatchingSourceLinkSymbols' \
             --logger 'console;verbosity=detailed' \
             --logger trx --results-directory "$RUNNER_TEMP/sdk11-sdk-evidence"
       - uses: actions/upload-artifact@v7

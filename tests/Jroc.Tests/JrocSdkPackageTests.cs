@@ -13,6 +13,97 @@ public class JrocSdkPackageTests(Xunit.Abstractions.ITestOutputHelper outputHelp
 {
     [Fact]
     [Trait("CiShard", "metadata")]
+    public void Pack_CoordinatedPackages_ShipMatchingSourceLinkSymbols()
+    {
+        var repoRoot = FindRepoRoot();
+        var git = RunProcess("git", "rev-parse HEAD", repoRoot, timeoutSeconds: 30);
+        Assert.True(git.ExitCode == 0, git.StdErr);
+        var sourceSha = git.StdOut.Trim();
+
+        var candidateFeed = Environment.GetEnvironmentVariable("JROC_SDK_TEST_FEED");
+        var candidateVersion = Environment.GetEnvironmentVariable("JROC_SDK_TEST_PACKAGE_VERSION");
+        Assert.True((candidateFeed == null) == (candidateVersion == null),
+            "JROC_SDK_TEST_FEED and JROC_SDK_TEST_PACKAGE_VERSION must be provided together.");
+        var tempRoot = candidateFeed == null ? Directory.CreateTempSubdirectory("jroc-symbols-") : null;
+        try
+        {
+            var feed = candidateFeed ?? tempRoot!.FullName;
+            var version = candidateVersion ?? PackLocalFeed(repoRoot, feed, continuousIntegrationBuild: true);
+            if (tempRoot != null)
+            {
+                PackProject(repoRoot, "src/Cli/Jroc.csproj", feed, version, continuousIntegrationBuild: true);
+            }
+
+            var compiler = (Name: "Jroc.Compiler", Source: "src/Compiler/JrocInMemoryCompiler.cs");
+            var runtime = (Name: "JavaScriptRuntime", Source: "src/JavaScriptRuntime/Hosting/JsEngine.cs");
+            var packages = new[]
+            {
+                (Id: "Jroc.Core", Layout: "lib/net10.0", Assemblies: new[] { compiler }),
+                (Id: "Jroc.Runtime", Layout: "lib/net10.0", Assemblies: new[] { runtime }),
+                (Id: "Jroc.SDK", Layout: "tasks/net10.0", Assemblies: new[] { ("Jroc.SDK", "src/Jroc.SDK/JrocCompileTask.cs"), compiler, runtime }),
+                (Id: "jroc", Layout: "tools/net10.0/any", Assemblies: new[] { ("Jroc", "src/Cli/Program.cs"), compiler, runtime })
+            };
+            foreach (var (id, layout, assemblies) in packages)
+            {
+                var packagePath = Path.Combine(feed, $"{id}.{version}.nupkg");
+                var package = ReadPackedPackage(packagePath);
+                XNamespace ns = package.Nuspec.Root!.Name.Namespace;
+                Assert.Equal(sourceSha, (string?)Assert.Single(package.Nuspec.Descendants(ns + "repository")).Attribute("commit"));
+
+                using var archive = ZipFile.OpenRead(packagePath);
+                string[] expectedPdbs = id == "jroc" ? [$"{layout}/Jroc.pdb"] : [];
+                Assert.Equal(expectedPdbs, package.EntryNames.Where(name => name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase)));
+                foreach (var (name, source) in assemblies)
+                {
+                    AssertPackedSourceLinkSymbols(archive, $"{layout}/{name}", source, sourceSha, embedded: name != "Jroc");
+                }
+            }
+            Assert.Empty(Directory.EnumerateFiles(feed, "*.snupkg"));
+        }
+        finally
+        {
+            tempRoot?.Delete(recursive: true);
+        }
+    }
+
+    private static void AssertPackedSourceLinkSymbols(
+        ZipArchive archive, string assemblyPath, string source, string sourceSha, bool embedded)
+    {
+        static MemoryStream ReadEntry(ZipArchive archive, string path)
+        {
+            var entry = archive.GetEntry(path);
+            Assert.True(entry != null, $"Missing package entry: {path}");
+            using var stream = entry!.Open();
+            var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            buffer.Position = 0;
+            return buffer;
+        }
+
+        using var pe = new PEReader(ReadEntry(archive, $"{assemblyPath}.dll"));
+        var entries = pe.ReadDebugDirectory();
+        var codeView = Assert.Single(entries, entry => entry.Type == DebugDirectoryEntryType.CodeView);
+        Assert.True(codeView.IsPortableCodeView, $"{assemblyPath}.dll has no portable CodeView record.");
+        using var provider = embedded
+            ? pe.ReadEmbeddedPortablePdbDebugDirectoryData(
+                Assert.Single(entries, entry => entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb))
+            : MetadataReaderProvider.FromPortablePdbStream(ReadEntry(archive, $"{assemblyPath}.pdb"));
+        var pdb = provider.GetMetadataReader();
+        Assert.Equal(new BlobContentId(pe.ReadCodeViewDebugDirectoryData(codeView).Guid, codeView.Stamp),
+            new BlobContentId(pdb.DebugMetadataHeader!.Id));
+        Assert.Contains(pdb.Documents, document => pdb.GetString(pdb.GetDocument(document).Name) == $"/_/{source}");
+
+        var sourceLinkKind = new Guid("CC110556-A091-4D38-9FEC-25AB9A351A6A");
+        var sourceLink = Assert.Single(
+            pdb.CustomDebugInformation.Select(pdb.GetCustomDebugInformation),
+            info => info.Parent.Kind == HandleKind.ModuleDefinition && pdb.GetGuid(info.Kind) == sourceLinkKind);
+        using var mappings = JsonDocument.Parse(pdb.GetBlobBytes(sourceLink.Value));
+        Assert.Equal($"https://raw.githubusercontent.com/tomacox74/js2il/{sourceSha}/*",
+            mappings.RootElement.GetProperty("documents").GetProperty("/_/*").GetString());
+    }
+
+    [Fact]
+    [Trait("CiShard", "metadata")]
     public void Pack_JrocSdk_ContainsBuildAssetsSamplesAndRuntimeDependency()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "jroc-sdk-tests", Guid.NewGuid().ToString("N"));
@@ -1205,7 +1296,7 @@ public class JrocSdkPackageTests(Xunit.Abstractions.ITestOutputHelper outputHelp
             """);
     }
 
-    private static string PackLocalFeed(string repoRoot, string feedDir)
+    private static string PackLocalFeed(string repoRoot, string feedDir, bool continuousIntegrationBuild = false)
     {
         var packageVersion = CreateLocalTestPackageVersion(ReadPackageVersion(Path.Combine(repoRoot, "src", "Jroc.SDK", "Jroc.SDK.csproj")));
 
@@ -1216,7 +1307,7 @@ public class JrocSdkPackageTests(Xunit.Abstractions.ITestOutputHelper outputHelp
                       Path.Combine("src", "Jroc.SDK", "Jroc.SDK.csproj")
                    })
         {
-            PackProject(repoRoot, relativeProjectPath, feedDir, packageVersion);
+            PackProject(repoRoot, relativeProjectPath, feedDir, packageVersion, continuousIntegrationBuild);
         }
 
         return packageVersion;
@@ -1256,12 +1347,14 @@ public class JrocSdkPackageTests(Xunit.Abstractions.ITestOutputHelper outputHelp
         }
     }
 
-    private static void PackProject(string repoRoot, string relativeProjectPath, string feedDir, string packageVersion)
+    private static void PackProject(
+        string repoRoot, string relativeProjectPath, string feedDir, string packageVersion, bool continuousIntegrationBuild = false)
     {
         var fullProjectPath = Path.Combine(repoRoot, relativeProjectPath);
+        var ciOption = continuousIntegrationBuild ? " -p:ContinuousIntegrationBuild=true" : "";
         var pack = RunProcess(
             fileName: "dotnet",
-            arguments: $"pack \"{fullProjectPath}\" -c Release -o \"{feedDir}\" --nologo -p:Version={packageVersion}",
+            arguments: $"pack \"{fullProjectPath}\" -c Release -o \"{feedDir}\" --nologo -p:Version={packageVersion}{ciOption}",
             workingDirectory: repoRoot,
             timeoutSeconds: 180);
 

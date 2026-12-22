@@ -86,11 +86,12 @@ by default. No new Source Link dependency or redundant build-property layer
 is warranted. Deterministic settings and PE markers are evidence, not a
 two-machine byte-for-byte reproducibility certification.
 
-The remaining gap is **symbol distribution**. #2478 tracks standard portable
-`.snupkg` publication or an explicitly chosen embedded-PDB policy, identity
-checks, and real debugger retrieval. Keep publication behind the existing
-exact-SHA/trusted-publishing gate. Library/task symbols are distinct from
-`EmitPdb` / `--pdb` symbols for newly generated JavaScript assemblies.
+The remaining gap in 0.12.36 was **symbol distribution**. The follow-up in
+#2478 uses embedded portable PDBs for the library and task assemblies. See
+[package validation](PackagingValidation.md#source-link-symbols) for the
+exact-commit checks and the post-publish debugger smoke procedure. Library/task
+symbols are distinct from `EmitPdb` / `--pdb` symbols for newly generated
+JavaScript assemblies.
 
 ## .NET compatibility
 
