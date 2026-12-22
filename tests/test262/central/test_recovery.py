@@ -6,14 +6,13 @@ import json
 import os
 from pathlib import Path
 import tempfile
-import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
 from scripts.test262.central import inventory
-from scripts.test262 import catalog
+from scripts.test262 import nativeRegistrations
 from scripts.test262.central import cli, diagnostics
-from scripts.test262.central.client import Client
+from scripts.test262.central.client import Client, identity
 
 
 class RecordingClient:
@@ -28,50 +27,68 @@ class RecordingClient:
 
 
 class RegistrationPathTests(unittest.TestCase):
-    def setUp(self):
-        alias = patch.dict(sys.modules, {'catalog': catalog})
-        alias.start()
-        self.addCleanup(alias.stop)
+    upstream_path = 'test/built-ins/ArrayBuffer/isView/example.js'
 
     def fixture(self, repo, source, name, content):
-        root = repo / 'tests/Jroc.Test262.Tests'
+        root = repo / nativeRegistrations.NATIVE_ROOT
         caller = root / source
         caller.parent.mkdir(parents=True, exist_ok=True)
-        caller.write_text('void Test() => ExecutionTestFromFile("' + name + '");')
+        caller.write_text(f'class Tests {{ [Fact] public Task Test() => ExecutionTestFromFile("{name}"); }}')
         fixture = caller.parent / 'JavaScript' / (name + '.js')
         fixture.parent.mkdir(parents=True, exist_ok=True)
         fixture.write_bytes(content)
         return fixture
+
+    def snapshot_rows(self, repo, upstream_bytes, exceptions=None):
+        upstream = repo / 'upstream'
+        fixture = upstream / self.upstream_path
+        fixture.parent.mkdir(parents=True)
+        fixture.write_bytes(upstream_bytes)
+        tree = {self.upstream_path: nativeRegistrations.git_blob(upstream_bytes)}
+        registrations, errors = nativeRegistrations.inventory(repo / nativeRegistrations.NATIVE_ROOT, tree, exceptions)
+        self.assertEqual(errors, [])
+        fixture_id = identity('corpus', self.upstream_path)
+        records = inventory.registration_records(
+            registrations, upstream, tree, 'corpus', {self.upstream_path: fixture_id},
+            {self.upstream_path: hashlib.sha256(upstream_bytes).hexdigest()},
+        )
+        client = RecordingClient()
+        inventory.registrations(client, 'repository', 'revision', records)
+        rows = client.tables['registrations']
+        self.assertEqual({row['fixture_id'] for row in rows}, {fixture_id})
+        return rows
 
     def test_nested_registration_resolves_from_callers_javascript_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             fixture = self.fixture(repo, 'built-ins/ArrayBuffer/ExecutionTests.cs',
                                    'isView/example', b'assert(true);')
-            client = RecordingClient()
-            with patch.object(inventory, 'REPO', repo):
-                inventory.registrations(client, 'repository', 'revision', {})
-            rows = client.tables['registrations']
+            rows = self.snapshot_rows(repo, b'assert(true);')
             self.assertEqual(len(rows), 1)
-            self.assertEqual(rows[0]['upstream_path'], 'test/built-ins/ArrayBuffer/isView/example.js')
+            self.assertEqual(rows[0]['upstream_path'], self.upstream_path)
             self.assertEqual(rows[0]['source_file'], 'built-ins/ArrayBuffer/ExecutionTests.cs')
+            self.assertEqual(rows[0]['registration_kind'], 'native')
             self.assertEqual(rows[0]['native_fixture_sha256'], '\\x' + hashlib.sha256(fixture.read_bytes()).hexdigest())
 
     def test_same_upstream_path_hashes_each_callers_actual_fixture(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
-            sources = {
-                'built-ins/ArrayBuffer/ExecutionTests.cs': ('isView/example', b'parent fixture'),
-                'built-ins/ArrayBuffer/isView/ExecutionTests.cs': ('example', b'leaf fixture'),
-            }
-            expected = {source: '\\x' + hashlib.sha256(self.fixture(repo, source, name, content).read_bytes()).hexdigest()
-                        for source, (name, content) in sources.items()}
-            client = RecordingClient()
-            with patch.object(inventory, 'REPO', repo):
-                inventory.registrations(client, 'repository', 'revision', {})
-            rows = client.tables['registrations']
-            self.assertEqual({r['source_file']: r['native_fixture_sha256'] for r in rows}, expected)
-            self.assertEqual({r['upstream_path'] for r in rows}, {'test/built-ins/ArrayBuffer/isView/example.js'})
+            parent = 'built-ins/ArrayBuffer/ExecutionTests.cs'
+            leaf = 'built-ins/ArrayBuffer/isView/ExecutionTests.cs'
+            upstream_bytes = b'assert(true);'
+            adapted = self.fixture(repo, parent, 'isView/example', b'assert(1);')
+            self.fixture(repo, leaf, 'example', upstream_bytes)
+            adapted_sha = hashlib.sha256(adapted.read_bytes()).hexdigest()
+            upstream_sha = hashlib.sha256(upstream_bytes).hexdigest()
+            local_path = adapted.relative_to(repo / nativeRegistrations.NATIVE_ROOT).as_posix()
+            rows = self.snapshot_rows(repo, upstream_bytes, {
+                local_path: (self.upstream_path, adapted_sha, nativeRegistrations.git_blob(upstream_bytes)),
+            })
+            self.assertEqual({r['source_file']: (r['registration_kind'], r['native_fixture_sha256']) for r in rows}, {
+                parent: ('native-adapted', '\\x' + adapted_sha),
+                leaf: ('native', '\\x' + upstream_sha),
+            })
+            self.assertEqual({r['upstream_path'] for r in rows}, {self.upstream_path})
 
 
 class DiagnosticTests(unittest.TestCase):
