@@ -54,7 +54,9 @@ public sealed class GeneratedFacadePrimitiveExportTests
             Console.WriteLine(exports.Describe(jsUndefined));
             Console.WriteLine(exports.Describe(jsNull));
             Console.WriteLine(exports.Describe(exports.Echo("")));
-            Console.WriteLine(exports.Describe(exports.Echo("rocket-\uD83D\uDE80")));
+            // Compare before stdout encoding can replace the surrogate pair.
+            var unicodeDescription = exports.Describe(exports.Echo("rocket-\uD83D\uDE80"));
+            Console.WriteLine($"unicode-round-trip:{unicodeDescription is "string:rocket-\uD83D\uDE80"}");
             Console.WriteLine(exports.Describe(exports.Echo(false)));
             Console.WriteLine(exports.Describe(exports.Echo(-12.25)));
             Console.WriteLine(exports.Describe(exports.Echo(null)));
@@ -75,7 +77,7 @@ public sealed class GeneratedFacadePrimitiveExportTests
             "undefined",
             "null",
             "string:",
-            "string:rocket-\uD83D\uDE80",
+            "unicode-round-trip:True",
             "boolean:false",
             "number:-12.25",
             "undefined",
