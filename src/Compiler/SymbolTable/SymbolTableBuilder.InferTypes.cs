@@ -3190,8 +3190,8 @@ public partial class SymbolTableBuilder
                     case Operator.LeftShift:
                     case Operator.RightShift:
                         return InferSignedBitwiseResultType(
-                            InferExpressionClrType(binExpr.Left, scope, proposedTypes),
-                            InferExpressionClrType(binExpr.Right, scope, proposedTypes));
+                            InferExpressionClrType(binExpr.Left, scope, proposedTypes, excludedBinding, inferenceRootScope),
+                            InferExpressionClrType(binExpr.Right, scope, proposedTypes, excludedBinding, inferenceRootScope));
                     case Operator.UnsignedRightShift:
                         return typeof(double);
                 }

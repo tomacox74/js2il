@@ -15,6 +15,8 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
   default, rest, or destructured parameters; normalize nested dictionary
   options; and preserve `BigInteger` and polymorphic binary results across
   generated C# facades (#2526, #2527, #2528, #2529).
+- compiler: fix a stack overflow when a bitwise initializer reads the
+  parameter it redeclares, as seen when compiling Cheerio 1.2.0.
 
 ## v0.12.41 - 2026-12-02
 
