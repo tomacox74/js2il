@@ -158,7 +158,10 @@ public sealed class RuntimeIntrinsicCatalog : IRuntimeIntrinsicCatalog
         var intrinsicObjects = new Dictionary<string, RuntimeIntrinsicObjectDescriptor>(StringComparer.Ordinal);
         foreach (var info in IntrinsicObjectRegistry.GetAll())
         {
-            intrinsicObjects[info.Name] = new RuntimeIntrinsicObjectDescriptor(info.Name, info.Type, info.CallKind);
+            intrinsicObjects[info.Name] = new RuntimeIntrinsicObjectDescriptor(info.Name, info.Type, info.CallKind)
+            {
+                IsNewExpressionInstanceType = info.IsNewExpressionInstanceType
+            };
         }
 
         return intrinsicObjects;

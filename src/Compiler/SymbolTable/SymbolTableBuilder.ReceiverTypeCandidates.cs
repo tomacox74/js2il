@@ -232,15 +232,6 @@ public partial class SymbolTableBuilder
                     yield return typeof(string);
                     yield break;
 
-                case NewExpression
-                    {
-                        Callee: Identifier constructor
-                    }
-                    when string.Equals(constructor.Name, "Array", StringComparison.Ordinal)
-                         && !IsIdentifierShadowed(scope, "Array"):
-                    yield return typeof(JavaScriptRuntime.Array);
-                    yield break;
-
                 case CallExpression call
                     when TryGetReceiverCallTarget(
                         call,
@@ -254,15 +245,11 @@ public partial class SymbolTableBuilder
                     }
                     yield break;
 
-                case NewExpression
+                case NewExpression ne:
+                    var instanceType = TryInferNewExpressionIntrinsicClrType(ne, scope);
+                    if (instanceType != null && IsReceiverCandidateType(instanceType))
                     {
-                        Callee: Identifier constructor
-                    }
-                    when _runtimeIntrinsicCatalog.TryGetIntrinsicObject(constructor.Name, out var intrinsic)
-                         && intrinsic != null:
-                    if (IsReceiverCandidateType(intrinsic.Type))
-                    {
-                        yield return intrinsic.Type;
+                        yield return instanceType;
                     }
                     yield break;
 

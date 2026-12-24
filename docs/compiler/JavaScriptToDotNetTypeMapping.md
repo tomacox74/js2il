@@ -410,6 +410,8 @@ Implementation details:
 - Intrinsic types are annotated with `[JavaScriptRuntime.IntrinsicObject("<Name>")]`.
 - `JavaScriptRuntime.IntrinsicObjectRegistry` scans the runtime assembly for these attributes and can map an intrinsic name (like `"Math"`) to the CLR type.
 - Some intrinsics also record a call/construct behavior via `IntrinsicCallKind` (e.g., `ArrayConstruct`, `ObjectConstruct`, `BuiltInError`).
+- `new`-expression inference uses a registered CLR type only for an unshadowed name with an explicit `IsNewExpressionInstanceType` opt-in. The registered type must be a concrete, closed CLR class. Host registrations default to no opt-in.
+- `Object`, `GlobalThis`, `Symbol`, and the static helpers (`BigInt`, `Function`, `JSON`, `Math`, `Number`, `ObjectRuntime`, `Reflect`, and `String`) are excluded. For example, `new Object()` returns a `JsObject`, and `new Object(value)` can return the input object rather than a new one. The catalog type alone does not determine JavaScript constructibility.
 
 Examples present in the runtime today include (non-exhaustive):
 

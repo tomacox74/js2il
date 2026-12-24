@@ -121,6 +121,12 @@ public sealed class RuntimeIntrinsicObjectDescriptor
     public Type Type { get; }
 
     public IntrinsicCallKind CallKind { get; }
+
+    /// <summary>
+    /// Whether construction of the original intrinsic returns an instance of <see cref="Type"/>.
+    /// Host registrations do not opt in by default.
+    /// </summary>
+    public bool IsNewExpressionInstanceType { get; init; }
 }
 
 public sealed class RuntimeModuleBindingDescriptor

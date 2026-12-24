@@ -36,12 +36,27 @@ namespace JavaScriptRuntime
                 var attr = (IntrinsicObjectAttribute?)t.GetCustomAttributes(typeof(IntrinsicObjectAttribute), inherit: false).FirstOrDefault();
                 if (attr != null)
                 {
-                    dict[attr.Name] = new IntrinsicObjectInfo(attr.Name, t, attr.CallKind);
+                    dict[attr.Name] = new IntrinsicObjectInfo(attr.Name, t, attr.CallKind)
+                    {
+                        IsNewExpressionInstanceType = attr.Name is
+                            "AggregateError" or "Array" or "ArrayBuffer" or "AsyncDisposableStack"
+                            or "BigInt64Array" or "BigUint64Array" or "Boolean" or "Buffer"
+                            or "DataView" or "Date" or "DisposableStack" or "Error" or "EvalError"
+                            or "FinalizationRegistry" or "Float32Array" or "Float64Array"
+                            or "Int8Array" or "Int16Array" or "Int32Array" or "Map" or "Promise"
+                            or "Proxy" or "RangeError" or "ReferenceError" or "RegExp" or "Set"
+                            or "SharedArrayBuffer" or "SuppressedError" or "SyntaxError" or "TypeError"
+                            or "Uint8Array" or "Uint8ClampedArray" or "Uint16Array" or "Uint32Array"
+                            or "URIError" or "WeakMap" or "WeakRef" or "WeakSet"
+                    };
                 }
             }
             return dict.ToFrozenDictionary(StringComparer.Ordinal);
         }
     }
 
-    public sealed record IntrinsicObjectInfo(string Name, Type Type, IntrinsicCallKind CallKind);
+    public sealed record IntrinsicObjectInfo(string Name, Type Type, IntrinsicCallKind CallKind)
+    {
+        public bool IsNewExpressionInstanceType { get; init; }
+    }
 }

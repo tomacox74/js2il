@@ -43,12 +43,9 @@ internal static class LIRIntrinsicNormalization
         {
             var storage = methodBody.TempStorages[tempIndex];
             if (storage.Kind == ValueStorageKind.Reference
-                && storage.ClrType != null
-                && storage.ClrType != typeof(object)
-                && (storage.ClrType == typeof(string)
-                    || storage.ClrType.Namespace?.StartsWith("JavaScriptRuntime", StringComparison.Ordinal) == true))
+                && IsSpecializedReceiverClrType(storage.ClrType))
             {
-                knownSpecializedReceiverClrTypes.TryAdd(tempIndex, storage.ClrType);
+                knownSpecializedReceiverClrTypes.TryAdd(tempIndex, storage.ClrType!);
             }
         }
 
@@ -80,8 +77,7 @@ internal static class LIRIntrinsicNormalization
                             loadInstanceField.IsPrivateField,
                             isStaticField: false);
 
-                        if (fieldClrType != typeof(object)
-                            && fieldClrType.Namespace?.StartsWith("JavaScriptRuntime", StringComparison.Ordinal) == true)
+                        if (fieldClrType != typeof(string) && IsSpecializedReceiverClrType(fieldClrType))
                         {
                             knownSpecializedReceiverClrTypes[loadInstanceField.Result.Index] = fieldClrType;
                         }
@@ -1873,9 +1869,8 @@ internal static class LIRIntrinsicNormalization
 
     private static bool IsSpecializedReceiverClrType(Type? clrType)
     {
-        return clrType != null
+        return clrType is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false }
             && clrType != typeof(object)
-            && !clrType.IsValueType
             && (clrType == typeof(string)
                 || clrType.Namespace?.StartsWith("JavaScriptRuntime", StringComparison.Ordinal) == true);
     }

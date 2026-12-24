@@ -473,7 +473,7 @@ public partial class SymbolTableBuilder
             : null;
     }
 
-    private static Type? InferStableNewArgumentClrType(NewExpression newExpression, Scope callScope)
+    private Type? InferStableNewArgumentClrType(NewExpression newExpression, Scope callScope)
     {
         if (callScope.MayUseBoundWithObject || ContainsWithStatement(callScope.AstNode))
         {
@@ -482,7 +482,7 @@ public partial class SymbolTableBuilder
 
         if (newExpression.Callee is Identifier ctorId && string.Equals(ctorId.Name, "Array", StringComparison.Ordinal))
         {
-            return IsIdentifierShadowed(callScope, "Array") ? null : typeof(JavaScriptRuntime.Array);
+            return TryInferNewExpressionIntrinsicClrType(newExpression, callScope);
         }
 
         return null;
@@ -2531,30 +2531,12 @@ public partial class SymbolTableBuilder
             return classScopeMatch != null ? calleeId.Name : null;
         }
 
-        Type? TryInferNewExpressionIntrinsicClrType(Node expr)
-        {
-            if (expr is not NewExpression ne)
-            {
-                return null;
-            }
-
-            if (ne.Callee is not Identifier calleeId)
-            {
-                return null;
-            }
-
-            // If the callee name maps to an intrinsic runtime type, infer that CLR type.
-            // This enables strongly-typed class fields for patterns like: this.buf = new Int32Array(n)
-            // (and similar intrinsic constructors).
-            return _runtimeIntrinsicCatalog.TryGetIntrinsicObject(calleeId.Name, out var intrinsic) && intrinsic != null
-                ? intrinsic.Type
-                : null;
-        }
-
         Type? InferClassFieldExpressionClrType(Node expr, Scope currentScope)
         {
             switch (expr)
             {
+                case NewExpression ne:
+                    return TryInferNewExpressionIntrinsicClrType(ne, currentScope);
                 case Identifier id:
                 {
                     var binding = TryResolveBinding(currentScope, id.Name);
@@ -2670,8 +2652,9 @@ public partial class SymbolTableBuilder
                 }
                 else
                 {
-                    var intrinsicClr = TryInferNewExpressionIntrinsicClrType(init);
-                    ProposeClr(name, intrinsicClr ?? InferExpressionClrType(init));
+                    ProposeClr(name, init is NewExpression ne
+                        ? TryInferNewExpressionIntrinsicClrType(ne, classScope)
+                        : InferExpressionClrType(init));
                 }
             }
         }
@@ -2706,8 +2689,7 @@ public partial class SymbolTableBuilder
                     }
                     else
                     {
-                        var intrinsicClr = TryInferNewExpressionIntrinsicClrType(assign.Right);
-                        ProposeClr(propName, intrinsicClr ?? InferClassFieldExpressionClrType(assign.Right, currentScope));
+                        ProposeClr(propName, InferClassFieldExpressionClrType(assign.Right, currentScope));
                     }
                 }
             }
@@ -2763,6 +2745,20 @@ public partial class SymbolTableBuilder
         {
             classScope.StableInstanceFieldUserClassNames[kvp.Key] = kvp.Value;
         }
+    }
+
+    private Type? TryInferNewExpressionIntrinsicClrType(NewExpression expression, Scope? scope)
+    {
+        return expression.Callee is Identifier callee
+            && !IsIdentifierShadowed(scope, callee.Name)
+            && _runtimeIntrinsicCatalog.TryGetIntrinsicObject(callee.Name, out var intrinsic)
+            && intrinsic is
+            {
+                IsNewExpressionInstanceType: true,
+                Type: { IsClass: true, IsAbstract: false, ContainsGenericParameters: false } instanceType
+            }
+            ? instanceType
+            : null;
     }
 
     Type? InferExpressionClrType(Node expr, Scope? scope = null, Dictionary<string, Type>? proposedTypes = null, BindingInfo? excludedBinding = null, Scope? inferenceRootScope = null)
@@ -2918,23 +2914,7 @@ public partial class SymbolTableBuilder
                 // Array literals always compile to the runtime Array implementation.
                 return typeof(JavaScriptRuntime.Array);
             case NewExpression ne:
-            {
-                // new Array(...)
-                if (ne.Callee is Identifier ctorId && string.Equals(ctorId.Name, "Array", StringComparison.Ordinal))
-                {
-                    return IsIdentifierShadowed(scope, "Array") ? null : typeof(JavaScriptRuntime.Array);
-                }
-
-                // new <Intrinsic>(...) (e.g., Int32Array)
-                if (ne.Callee is Identifier intrinsicCtorId)
-                {
-                    return _runtimeIntrinsicCatalog.TryGetIntrinsicObject(intrinsicCtorId.Name, out var intrinsic) && intrinsic != null
-                        ? intrinsic.Type
-                        : null;
-                }
-
-                return null;
-            }
+                return TryInferNewExpressionIntrinsicClrType(ne, scope);
             case MemberExpression me:
             {
                 // this.<field>
