@@ -17,6 +17,8 @@ For older release lines, browse [`docs/archive/changelog/Index.md`](docs/archive
   generated C# facades (#2526, #2527, #2528, #2529).
 - compiler: fix a stack overflow when a bitwise initializer reads the
   parameter it redeclares, as seen when compiling Cheerio 1.2.0.
+- compiler: stop inferring static helper classes as the CLR types of
+  bindings and class fields initialized with `new String()` or `new Number()`.
 - packaging: embed Source Link symbols in `Jroc.Core`, `Jroc.Runtime`, and
   `Jroc.SDK` assemblies so debuggers can load symbols directly from NuGet
   packages without a separate symbol download (#2478).

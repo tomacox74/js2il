@@ -2531,26 +2531,6 @@ public partial class SymbolTableBuilder
             return classScopeMatch != null ? calleeId.Name : null;
         }
 
-        Type? TryInferNewExpressionIntrinsicClrType(Node expr)
-        {
-            if (expr is not NewExpression ne)
-            {
-                return null;
-            }
-
-            if (ne.Callee is not Identifier calleeId)
-            {
-                return null;
-            }
-
-            // If the callee name maps to an intrinsic runtime type, infer that CLR type.
-            // This enables strongly-typed class fields for patterns like: this.buf = new Int32Array(n)
-            // (and similar intrinsic constructors).
-            return _runtimeIntrinsicCatalog.TryGetIntrinsicObject(calleeId.Name, out var intrinsic) && intrinsic != null
-                ? intrinsic.Type
-                : null;
-        }
-
         Type? InferClassFieldExpressionClrType(Node expr, Scope currentScope)
         {
             switch (expr)
@@ -2765,6 +2745,15 @@ public partial class SymbolTableBuilder
         }
     }
 
+    private Type? TryInferNewExpressionIntrinsicClrType(Node expr)
+    {
+        return expr is NewExpression { Callee: Identifier callee }
+            && _runtimeIntrinsicCatalog.TryGetIntrinsicObject(callee.Name, out var intrinsic)
+            && intrinsic?.Type is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false } instanceType
+            ? instanceType
+            : null;
+    }
+
     Type? InferExpressionClrType(Node expr, Scope? scope = null, Dictionary<string, Type>? proposedTypes = null, BindingInfo? excludedBinding = null, Scope? inferenceRootScope = null)
     {
         static bool IsSupportedNumberLike(Type? t) =>
@@ -2925,15 +2914,7 @@ public partial class SymbolTableBuilder
                     return IsIdentifierShadowed(scope, "Array") ? null : typeof(JavaScriptRuntime.Array);
                 }
 
-                // new <Intrinsic>(...) (e.g., Int32Array)
-                if (ne.Callee is Identifier intrinsicCtorId)
-                {
-                    return _runtimeIntrinsicCatalog.TryGetIntrinsicObject(intrinsicCtorId.Name, out var intrinsic) && intrinsic != null
-                        ? intrinsic.Type
-                        : null;
-                }
-
-                return null;
+                return TryInferNewExpressionIntrinsicClrType(ne);
             }
             case MemberExpression me:
             {

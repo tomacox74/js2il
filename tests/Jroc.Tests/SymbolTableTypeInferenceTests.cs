@@ -72,6 +72,20 @@ public class SymbolTableTypeInferenceTests
     }
 
     [Theory]
+    [InlineData("new String('abc')", null)]
+    [InlineData("new Number(42)", null)]
+    [InlineData("new Math()", null)]
+    [InlineData("new Int32Array(4)", typeof(JavaScriptRuntime.Int32Array))]
+    public void SymbolTable_InferType_NewIntrinsic_RequiresConcreteInstanceType(string initializer, Type? expectedType)
+    {
+        var symbolTable = BuildSymbolTable($"var value = {initializer};");
+
+        var binding = symbolTable.GetBindingInfo("value");
+        Assert.NotNull(binding);
+        Assert.Equal(expectedType, binding.ClrType);
+    }
+
+    [Theory]
     [InlineData(typeof(double), "42", "testVar = 100")]
     [InlineData(typeof(double), "42", "testVar = testVar ** 3")]
     [InlineData(typeof(double), "42", "testVar = testVar % 5")]
@@ -1069,6 +1083,26 @@ public class SymbolTableTypeInferenceTests
 
         Assert.True(classScope.StableInstanceFieldClrTypes.TryGetValue("active", out var activeType));
         Assert.Equal(typeof(bool), activeType);
+    }
+
+    [Fact]
+    public void SymbolTable_InferTypes_ClassInstanceFields_NewIntrinsic_RequiresConcreteInstanceType()
+    {
+        var symbolTable = BuildSymbolTable("""
+            class Container {
+                text = new String('abc');
+                constructor() {
+                    this.number = new Number(42);
+                    this.values = new Int32Array(4);
+                }
+            }
+            """);
+
+        var classScope = FindClassScope(symbolTable.Root, "Container");
+        Assert.NotNull(classScope);
+        Assert.False(classScope.StableInstanceFieldClrTypes.ContainsKey("text"));
+        Assert.False(classScope.StableInstanceFieldClrTypes.ContainsKey("number"));
+        Assert.Equal(typeof(JavaScriptRuntime.Int32Array), classScope.StableInstanceFieldClrTypes["values"]);
     }
 
     [Fact]
