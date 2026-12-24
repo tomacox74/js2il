@@ -202,7 +202,7 @@ public sealed class LIRIntrinsicNormalizationTests
             program);
         var binding = new BindingInfo("value", BindingKind.Var, scope, program)
         {
-            ClrType = typeof(JavaScriptRuntime.String)
+            ClrType = typeof(JavaScriptRuntime.Array)
         };
         binding.ReceiverCandidateClrTypes.Add(typeof(string));
 
@@ -227,6 +227,31 @@ public sealed class LIRIntrinsicNormalizationTests
         LIRIntrinsicNormalization.Normalize(body, new ClassRegistry());
 
         Assert.IsType<LIRCallMember0>(body.Instructions[1]);
+    }
+
+    [Theory]
+    [InlineData(typeof(JavaScriptRuntime.String))]
+    [InlineData(typeof(JavaScriptRuntime.TypedArrayBase))]
+    [InlineData(typeof(JavaScriptRuntime.IteratorResultObject<>))]
+    public void Normalize_IgnoresNonInstanceTypesOnStringCandidateFields(Type hint)
+    {
+        var program = new JavaScriptParser().ParseJavaScript("var value;", "candidate.js");
+        var scope = new Jroc.SymbolTables.Scope("GlobalScope", ScopeKind.Global, parent: null, program);
+        var binding = new BindingInfo("value", BindingKind.Var, scope, program) { ClrType = hint };
+        binding.ReceiverCandidateClrTypes.Add(typeof(string));
+
+        var body = new MethodBodyIR();
+        var scopeInstance = AddTemp(body, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+        var receiver = AddTemp(body, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+        var result = AddTemp(body, new ValueStorage(ValueStorageKind.Reference, typeof(object)));
+        body.Instructions.Add(new LIRLoadScopeField(
+            scopeInstance, binding, new FieldId("GlobalScope", "value"), new ScopeId("GlobalScope"), receiver));
+        body.Instructions.Add(new LIRCallMember0(receiver, "trim", result));
+
+        LIRIntrinsicNormalization.Normalize(body, new ClassRegistry());
+
+        var guarded = Assert.IsType<LIRCallGuardedStringIntrinsic>(body.Instructions[1]);
+        Assert.False(guarded.ReceiverIsProvenString);
     }
 
     [Fact]

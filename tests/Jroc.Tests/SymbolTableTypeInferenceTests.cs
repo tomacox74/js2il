@@ -15,7 +15,7 @@ public class SymbolTableTypeInferenceTests
     private readonly SymbolTableBuilder _scopeBuilder = new();
 
     // Helper method to adapt old test API to new ModuleDefinition-based API
-    private SymbolTable BuildSymbolTable(Acornima.Ast.Program ast, string fileName)
+    private SymbolTable BuildSymbolTable(Acornima.Ast.Program ast, string fileName, SymbolTableBuilder? builder = null)
     {
         var module = new ModuleDefinition
         {
@@ -24,7 +24,7 @@ public class SymbolTableTypeInferenceTests
             Name = Path.GetFileNameWithoutExtension(fileName),
             ModuleId = Path.GetFileNameWithoutExtension(fileName)
         };
-        _scopeBuilder.Build(module);
+        (builder ?? _scopeBuilder).Build(module);
         return module.SymbolTable!;
     }
     [Theory]
@@ -75,6 +75,11 @@ public class SymbolTableTypeInferenceTests
     [InlineData("new String('abc')", null)]
     [InlineData("new Number(42)", null)]
     [InlineData("new Math()", null)]
+    [InlineData("new Object()", null)]
+    [InlineData("new Object({})", null)]
+    [InlineData("new GlobalThis()", null)]
+    [InlineData("new Symbol()", null)]
+    [InlineData("new Array()", typeof(JavaScriptRuntime.Array))]
     [InlineData("new Int32Array(4)", typeof(JavaScriptRuntime.Int32Array))]
     public void SymbolTable_InferType_NewIntrinsic_RequiresConcreteInstanceType(string initializer, Type? expectedType)
     {
@@ -83,6 +88,68 @@ public class SymbolTableTypeInferenceTests
         var binding = symbolTable.GetBindingInfo("value");
         Assert.NotNull(binding);
         Assert.Equal(expectedType, binding.ClrType);
+        if (expectedType == null)
+        {
+            Assert.Empty(binding.ReceiverCandidateClrTypes);
+        }
+    }
+
+    [Fact]
+    public void SymbolTable_NewIntrinsic_DoesNotInferShadowedBindingsOrFields()
+    {
+        var symbolTable = BuildSymbolTable("""
+            function Int32Array() { return {}; }
+            class Map {}
+            var value = new Int32Array();
+            var map = new Map();
+            class Container {
+                value = new Int32Array();
+                constructor(Array, Int32Array) {
+                    this.items = new Array();
+                    this.typed = new Int32Array();
+                }
+            }
+            """);
+
+        foreach (var name in new[] { "value", "map" })
+        {
+            var binding = symbolTable.GetBindingInfo(name);
+            Assert.NotNull(binding);
+            Assert.Null(binding.ClrType);
+            Assert.Empty(binding.ReceiverCandidateClrTypes);
+        }
+
+        var classScope = FindClassScope(symbolTable.Root, "Container");
+        Assert.NotNull(classScope);
+        Assert.Empty(classScope.StableInstanceFieldClrTypes);
+    }
+
+    [Fact]
+    public void SymbolTable_NewIntrinsic_HostRegistrationRequiresExplicitOptIn()
+    {
+        var host = new JavaScriptRuntime.HostRuntimeIntrinsicDescriptorsBuilder()
+            .AddIntrinsicObject("HostHelper", typeof(HostThing))
+            .AddIntrinsicObject(new JavaScriptRuntime.RuntimeIntrinsicObjectDescriptor("HostConstructor", typeof(HostThing))
+            {
+                IsNewExpressionInstanceType = true
+            })
+            .AddIntrinsicObject(new JavaScriptRuntime.RuntimeIntrinsicObjectDescriptor("InvalidHostConstructor", typeof(JavaScriptRuntime.String))
+            {
+                IsNewExpressionInstanceType = true
+            })
+            .Build();
+        var builder = new SymbolTableBuilder(new JavaScriptRuntime.RuntimeIntrinsicCatalog(host));
+        const string fileName = "host-constructor-inference.js";
+        var ast = _parser.ParseJavaScript("""
+            var helper = new HostHelper();
+            var value = new HostConstructor();
+            var invalid = new InvalidHostConstructor();
+            """, fileName);
+        var symbolTable = BuildSymbolTable(ast, fileName, builder);
+
+        Assert.Null(Assert.IsType<BindingInfo>(symbolTable.GetBindingInfo("helper")).ClrType);
+        Assert.Equal(typeof(HostThing), Assert.IsType<BindingInfo>(symbolTable.GetBindingInfo("value")).ClrType);
+        Assert.Null(Assert.IsType<BindingInfo>(symbolTable.GetBindingInfo("invalid")).ClrType);
     }
 
     [Theory]
@@ -1091,8 +1158,12 @@ public class SymbolTableTypeInferenceTests
         var symbolTable = BuildSymbolTable("""
             class Container {
                 text = new String('abc');
+                object = new Object();
+                symbol = new Symbol();
                 constructor() {
                     this.number = new Number(42);
+                    this.objectWithInput = new Object({});
+                    this.global = new GlobalThis();
                     this.values = new Int32Array(4);
                 }
             }
@@ -1100,9 +1171,46 @@ public class SymbolTableTypeInferenceTests
 
         var classScope = FindClassScope(symbolTable.Root, "Container");
         Assert.NotNull(classScope);
-        Assert.False(classScope.StableInstanceFieldClrTypes.ContainsKey("text"));
-        Assert.False(classScope.StableInstanceFieldClrTypes.ContainsKey("number"));
-        Assert.Equal(typeof(JavaScriptRuntime.Int32Array), classScope.StableInstanceFieldClrTypes["values"]);
+        var field = Assert.Single(classScope.StableInstanceFieldClrTypes);
+        Assert.Equal("values", field.Key);
+        Assert.Equal(typeof(JavaScriptRuntime.Int32Array), field.Value);
+    }
+
+    [Fact]
+    public void CompileAndLoadModule_ConstructsObjectFieldsWithoutCastingToHelper()
+    {
+        using var module = JrocInMemoryCompiler.CompileAndLoadModule(
+            new JrocInMemoryCompileRequest(Path.Combine(Path.GetTempPath(), "object-fields.js"))
+            {
+                SourceText = """
+                    function GlobalThis() { return { marker: "custom" }; }
+                    class Box {
+                        empty = new Object();
+                        global = new GlobalThis();
+                        constructor(input, Array, Int32Array) {
+                            this.value = new Object(input);
+                            this.array = new Array();
+                            this.typed = new Int32Array();
+                        }
+                    }
+                    const input = {};
+                    function Replacement() { return { marker: "shadowed" }; }
+                    const box = new Box(input, Replacement, Replacement);
+                    box.empty.marker = "ordinary";
+                    exports.empty = box.empty.marker;
+                    exports.global = box.global.marker;
+                    exports.sameInput = box.value === input;
+                    exports.array = box.array.marker;
+                    exports.typed = box.typed.marker;
+                    """
+            });
+
+        dynamic exports = module.Exports;
+        Assert.Equal("ordinary", (string)exports.empty);
+        Assert.Equal("custom", (string)exports.global);
+        Assert.True((bool)exports.sameInput);
+        Assert.Equal("shadowed", (string)exports.array);
+        Assert.Equal("shadowed", (string)exports.typed);
     }
 
     [Fact]

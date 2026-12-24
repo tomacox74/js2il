@@ -5,6 +5,35 @@ namespace Jroc.Tests;
 public class RuntimeIntrinsicCatalogTests
 {
     [Fact]
+    public void Catalog_OnlyExplicitBuiltInConstructorsSupplyTheirRegisteredInstanceType()
+    {
+        string[] expected =
+        [
+            "AggregateError", "Array", "ArrayBuffer", "AsyncDisposableStack", "BigInt64Array",
+            "BigUint64Array", "Boolean", "Buffer", "DataView", "Date", "DisposableStack", "Error",
+            "EvalError", "FinalizationRegistry", "Float32Array", "Float64Array", "Int16Array", "Int32Array",
+            "Int8Array", "Map", "Promise", "Proxy", "RangeError", "ReferenceError", "RegExp", "Set",
+            "SharedArrayBuffer", "SuppressedError", "SyntaxError", "TypeError", "Uint16Array", "Uint32Array",
+            "Uint8Array", "Uint8ClampedArray", "URIError", "WeakMap", "WeakRef", "WeakSet"
+        ];
+        var catalog = new RuntimeIntrinsicCatalog();
+        var eligible = new List<string>();
+        foreach (var registration in IntrinsicObjectRegistry.GetAll())
+        {
+            Assert.True(catalog.TryGetIntrinsicObject(registration.Name, out var descriptor));
+            Assert.NotNull(descriptor);
+            Assert.Equal(registration.IsNewExpressionInstanceType, descriptor.IsNewExpressionInstanceType);
+            if (descriptor.IsNewExpressionInstanceType)
+            {
+                Assert.True(descriptor.Type is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false });
+                eligible.Add(registration.Name);
+            }
+        }
+
+        Assert.Equal(expected.OrderBy(name => name, StringComparer.Ordinal), eligible.OrderBy(name => name, StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void DefaultCatalog_ResolvesBuiltInGlobalsIntrinsicObjectsAndNodeModules()
     {
         var catalog = new RuntimeIntrinsicCatalog();

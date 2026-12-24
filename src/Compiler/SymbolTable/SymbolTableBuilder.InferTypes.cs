@@ -473,7 +473,7 @@ public partial class SymbolTableBuilder
             : null;
     }
 
-    private static Type? InferStableNewArgumentClrType(NewExpression newExpression, Scope callScope)
+    private Type? InferStableNewArgumentClrType(NewExpression newExpression, Scope callScope)
     {
         if (callScope.MayUseBoundWithObject || ContainsWithStatement(callScope.AstNode))
         {
@@ -482,7 +482,7 @@ public partial class SymbolTableBuilder
 
         if (newExpression.Callee is Identifier ctorId && string.Equals(ctorId.Name, "Array", StringComparison.Ordinal))
         {
-            return IsIdentifierShadowed(callScope, "Array") ? null : typeof(JavaScriptRuntime.Array);
+            return TryInferNewExpressionIntrinsicClrType(newExpression, callScope);
         }
 
         return null;
@@ -2535,6 +2535,8 @@ public partial class SymbolTableBuilder
         {
             switch (expr)
             {
+                case NewExpression ne:
+                    return TryInferNewExpressionIntrinsicClrType(ne, currentScope);
                 case Identifier id:
                 {
                     var binding = TryResolveBinding(currentScope, id.Name);
@@ -2650,8 +2652,9 @@ public partial class SymbolTableBuilder
                 }
                 else
                 {
-                    var intrinsicClr = TryInferNewExpressionIntrinsicClrType(init);
-                    ProposeClr(name, intrinsicClr ?? InferExpressionClrType(init));
+                    ProposeClr(name, init is NewExpression ne
+                        ? TryInferNewExpressionIntrinsicClrType(ne, classScope)
+                        : InferExpressionClrType(init));
                 }
             }
         }
@@ -2686,8 +2689,7 @@ public partial class SymbolTableBuilder
                     }
                     else
                     {
-                        var intrinsicClr = TryInferNewExpressionIntrinsicClrType(assign.Right);
-                        ProposeClr(propName, intrinsicClr ?? InferClassFieldExpressionClrType(assign.Right, currentScope));
+                        ProposeClr(propName, InferClassFieldExpressionClrType(assign.Right, currentScope));
                     }
                 }
             }
@@ -2745,11 +2747,16 @@ public partial class SymbolTableBuilder
         }
     }
 
-    private Type? TryInferNewExpressionIntrinsicClrType(Node expr)
+    private Type? TryInferNewExpressionIntrinsicClrType(NewExpression expression, Scope? scope)
     {
-        return expr is NewExpression { Callee: Identifier callee }
+        return expression.Callee is Identifier callee
+            && !IsIdentifierShadowed(scope, callee.Name)
             && _runtimeIntrinsicCatalog.TryGetIntrinsicObject(callee.Name, out var intrinsic)
-            && intrinsic?.Type is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false } instanceType
+            && intrinsic is
+            {
+                IsNewExpressionInstanceType: true,
+                Type: { IsClass: true, IsAbstract: false, ContainsGenericParameters: false } instanceType
+            }
             ? instanceType
             : null;
     }
@@ -2907,15 +2914,7 @@ public partial class SymbolTableBuilder
                 // Array literals always compile to the runtime Array implementation.
                 return typeof(JavaScriptRuntime.Array);
             case NewExpression ne:
-            {
-                // new Array(...)
-                if (ne.Callee is Identifier ctorId && string.Equals(ctorId.Name, "Array", StringComparison.Ordinal))
-                {
-                    return IsIdentifierShadowed(scope, "Array") ? null : typeof(JavaScriptRuntime.Array);
-                }
-
-                return TryInferNewExpressionIntrinsicClrType(ne);
-            }
+                return TryInferNewExpressionIntrinsicClrType(ne, scope);
             case MemberExpression me:
             {
                 // this.<field>
